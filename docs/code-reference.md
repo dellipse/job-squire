@@ -158,10 +158,12 @@ of app-wide routes — jobs, contacts, kits, settings, and AI routes now live in
 blueprints (below). Every route path is unchanged from pre-split; only the Flask endpoint name
 (and which file it lives in) moved.
 
-Helpers: `_inject_globals()` (context processor injecting `ai_mode`/`build_version` into every
+Helpers: `_inject_globals()` (context processor injecting `ai_api_enabled`/`build_version` into every
 template), `admin_required` (decorator gating admin-only routes), `_singleton(model)` (get-or-create
-the id=1 row for a config model), `_worker_heartbeat_status()`/`_stale_cutoffs()` (worker-heartbeat
-staleness check backing the dashboard warning and `/health`), `_bookmarklet_js()` (generates the
+the id=1 row for a config model), `_worker_heartbeat_status()`/`_stale_cutoffs()`/`_as_aware_utc()`
+(worker-heartbeat staleness check backing the dashboard warning and `/health`; stale-job cutoffs,
+normalized tz-aware before comparing against a Job's raw `created_at`/`updated_at`, which can
+round-trip from SQLite as either naive or aware), `_bookmarklet_js()` (generates the
 quick-apply bookmarklet's JS), `_user_guide_path()`/`_render_user_guide()` (render bundled
 Markdown docs for `/guide` and `/wiki/<page>`), `_load_profile()`/`_save_profile()`/
 `_load_profile_prompt()`/`_save_profile_prompt()` (read/write the candidate profile + its
@@ -191,7 +193,7 @@ sort preferences persisted in the session).
 | `POST /jobs/save-default-view` | `save_default_view` | Persist the current filter/sort as the default. |
 | `POST /jobs/clear-default-view` | `clear_default_view` | Clear the saved default view. |
 | `GET/POST /jobs/new` | `job_new` | Create a job. |
-| `GET /jobs/<id>` | `job_detail` | Detail + attachments + debriefs + activity log. Passes `ai_mode`, connector name. |
+| `GET /jobs/<id>` | `job_detail` | Detail + attachments + debriefs + activity log. Passes connector name (`ai_api_enabled` comes from the global context processor). |
 | `GET/POST /jobs/<id>/edit` | `job_edit` | Auto-logs status and follow-up changes to the activity log. |
 | `POST /jobs/<id>/ats-gap` | `job_ats_gap` | Run ATS keyword-gap analysis (Feature 4). |
 | `POST /jobs/<id>/score-fit` | `job_score_fit` | One-off AI fit score for a single job. |
@@ -250,7 +252,7 @@ Helper: `_int(...)` — tolerant int parsing for settings forms. Also owns the J
 | Method & path | Function | Notes |
 |---|---|---|
 | `GET /settings/backup/download` | `settings_backup_download` | Download a full data-snapshot `.tgz`. |
-| `POST /settings/ai-mode` | `settings_ai_mode` | Toggle Manual/API/MCP mode flags. |
+| `POST /settings/ai-mode` | `settings_ai_mode` | Save the Automatic Features toggle (`AIConfig.api_enabled`). Route name predates independent api/mcp toggles; kept unchanged (URL stability). |
 | `POST /settings/claude-pro` | `settings_claude_pro` | Save the Claude Pro connector name. |
 | `POST /settings/ai` | `settings_ai` | Save AI model/key/thinking mode. |
 | `POST /settings/mcp-api-key` | `settings_mcp_api_key` | Generate/rotate the static MCP bearer key. |

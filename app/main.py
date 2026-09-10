@@ -65,16 +65,13 @@ def _inject_globals():
     """Inject globals available to every template."""
     try:
         cfg = _singleton(AIConfig)
-        mode = cfg.mode
         claude_buttons_enabled = bool(getattr(cfg, "claude_buttons_enabled", False))
         ai_api_enabled = bool(getattr(cfg, "api_enabled", False))
     except Exception as _e:  # noqa: BLE001 - DB may not be ready on very first request
         log.warning("_inject_globals: exception reading AIConfig: %s", _e)
-        mode = "manual"
         claude_buttons_enabled = False
         ai_api_enabled = False
     return {
-        "ai_mode": mode,
         "claude_buttons_enabled": claude_buttons_enabled,
         "ai_api_enabled": ai_api_enabled,
         "build_version": os.environ.get("BUILD_VERSION", "dev"),

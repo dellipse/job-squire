@@ -28,6 +28,17 @@ footer) and the `job-squire-cli` package as `<VERSION>+<build-sha>` (PEP 440). S
   tests, left open at the time). `_stale_cutoffs()` now builds aware UTC cutoffs and
   `jobs_list()`'s per-job comparisons normalize both sides before comparing.
 
+### Changed
+
+- Sunset the legacy `AIConfig.mode` and `auto_triage_enabled`/`auto_followup_enabled`/
+  `auto_weekly_review_enabled` columns (QUAL-03, 2026-09-08 audit, now that a release has
+  shipped since `api_enabled`/`mcp_enabled`/`AITaskConfig` superseded them): application
+  code no longer reads or writes `mode`, and the worker's scheduled jobs no longer fall
+  back to the legacy per-feature booleans — every task's `AITaskConfig.enabled` row is
+  created on first boot after upgrade and consulted unconditionally from then on. The
+  columns themselves, and the one-time migration that backfills them, are unchanged — no
+  user-facing behavior change for anyone already running a recent version.
+
 ## [0.8.5] - 2026-10-29
 
 ### Fixed

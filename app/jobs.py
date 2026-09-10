@@ -379,7 +379,7 @@ def job_detail(job_id):
     ai_cfg = _singleton(AIConfig)
     gcal_urls = {iv.id: _gcal_interview_url(iv, job) for iv in job.interviews}
     return render_template("job_detail.html", job=job, today=date.today(),
-                           confirm_form=ConfirmForm(), ai_mode=ai_cfg.mode,
+                           confirm_form=ConfirmForm(),
                            connector_name=ai_cfg.connector_name or "job-squire",
                            gcal_urls=gcal_urls)
 

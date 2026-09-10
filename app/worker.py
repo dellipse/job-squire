@@ -174,8 +174,6 @@ def _run_auto_triage_if_enabled(app, search_run):
                 task_cfg = AITaskConfig.query.filter_by(task_name="triage").first()
                 if task_cfg is not None and not task_cfg.enabled:
                     return
-                if task_cfg is None and not cfg.auto_triage_enabled:
-                    return  # legacy fallback
 
                 if not _has_ranked_providers():
                     log.warning("auto-triage: enabled but no providers configured — skipping")
@@ -239,8 +237,6 @@ def _run_followup_drafts_job():
             task_cfg = AITaskConfig.query.filter_by(task_name="followup").first()
             if task_cfg is not None and not task_cfg.enabled:
                 return
-            if task_cfg is None and not cfg.auto_followup_enabled:
-                return  # legacy fallback
 
             if not _has_ranked_providers():
                 log.warning("auto-followup: no providers configured — skipping")
@@ -283,8 +279,6 @@ def _run_weekly_review_job():
             task_cfg = AITaskConfig.query.filter_by(task_name="weekly_review").first()
             if task_cfg is not None and not task_cfg.enabled:
                 return
-            if task_cfg is None and not cfg.auto_weekly_review_enabled:
-                return  # legacy fallback
 
             if not _has_ranked_providers():
                 log.warning("weekly-review: no providers configured — skipping")
