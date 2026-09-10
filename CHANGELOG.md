@@ -27,6 +27,11 @@ footer) and the `job-squire-cli` package as `<VERSION>+<build-sha>` (PEP 440). S
   it was written (surfaced building the 2026-09-08 audit's TEST-01 destructive-route
   tests, left open at the time). `_stale_cutoffs()` now builds aware UTC cutoffs and
   `jobs_list()`'s per-job comparisons normalize both sides before comparing.
+- `job-squire remove` left an orphaned endpoint/token behind in the query group's local
+  `mcp.json` config for any instance that had `configure --mcp-token`/`--endpoint` run
+  against it (DEAD-05, 2026-09-08 audit — the fix was deferred at the time). `remove_instance()`
+  now clears the removed instance's entry, reported as "MCP query config (endpoint/token)
+  cleared." when there was one to clear.
 
 ### Changed
 

@@ -609,6 +609,54 @@ def test_remove_instance_with_already_missing_root_skips_compose_down(fake, data
     assert not any(call[-1] == "down" for call in fake.calls)
 
 
+# ── remove: MCP query config cleanup (DEAD-05, 2026-09-08 audit) ─────────
+
+
+def test_remove_instance_clears_its_query_config_entry(fake, data_root):
+    """query/config.py's mcp.json is keyed by instance name with no
+    lifecycle tie to the registry, so nothing else cleared it -- removing an
+    instance used to leave an orphaned endpoint/token behind for a name that
+    no longer resolves to anything. remove_instance must drop it too."""
+    lc.create_instance(name="castelo", mode="local", data_root=data_root, **create_kwargs(fake))
+    query_config_module.set_instance("castelo", endpoint="http://localhost:9000", token="jsq_mcp_xyz")
+    assert "castelo" in query_config_module.load_raw_config()["instances"]
+
+    result = lc.remove_instance("castelo", data_root=data_root, run=fake.run, keep_data=True)
+
+    assert result.query_config_cleared is True
+    assert "castelo" not in query_config_module.load_raw_config()["instances"]
+
+
+def test_remove_instance_with_no_query_config_entry_is_a_clean_no_op(fake, data_root):
+    """The common case -- `configure --mcp-token`/`--endpoint` was never run
+    for this instance -- must not report a clear that didn't happen, and
+    must not raise just because there was nothing to remove."""
+    lc.create_instance(name="castelo", mode="local", data_root=data_root, **create_kwargs(fake))
+    assert query_config_module.load_raw_config()["instances"] == {}
+
+    result = lc.remove_instance("castelo", data_root=data_root, run=fake.run, keep_data=True)
+
+    assert result.query_config_cleared is False
+
+
+def test_remove_instance_clears_only_the_removed_instances_query_entry(fake, data_root):
+    """A second instance's endpoint/token, and the default pointer, must
+    survive removing a different instance."""
+    lc.create_instance(name="castelo", mode="local", data_root=data_root, **create_kwargs(fake))
+    lc.create_instance(name="segundo", mode="local", data_root=data_root, **create_kwargs(fake))
+    query_config_module.set_instance("castelo", endpoint="http://localhost:9000", token="t1")
+    query_config_module.set_instance("segundo", endpoint="http://localhost:9001", token="t2",
+                                      make_default=False)
+
+    result = lc.remove_instance("castelo", data_root=data_root, run=fake.run, keep_data=True)
+
+    assert result.query_config_cleared is True
+    data = query_config_module.load_raw_config()
+    assert "castelo" not in data["instances"]
+    assert data["instances"]["segundo"]["token"] == "t2"
+    assert data["default"] == "segundo"
+
+
 # ── remove: the named data volume follows keep_data, not just the host dir ──
 
 

@@ -483,6 +483,19 @@ image) is reported, not raised, so it never blocks the rest of the
 removal. `uninstall` uses the exact same machinery but flips the
 operator-facing default to "remove" -- see below.
 
+**`remove` always clears the instance's entry from `mcp.json`, unconditionally,
+regardless of `--keep-data`/`--delete-data`.** That file (`query/config.py`) holds
+the `query` command group's per-instance MCP endpoint and any local static
+token saved by `configure --mcp-token`/`--endpoint`, keyed by instance name
+with no lifecycle tie to the registry entry `remove` already clears -- so
+without this, a removed instance's name kept resolving to a live-looking
+endpoint/token for a container that no longer exists (DEAD-05, 2026-09-08
+audit). Best-effort: a malformed or unwritable `mcp.json` is reported, not
+raised, so it can never block an otherwise-successful removal that already
+tore the container down and cleared the registry. It's host-side CLI
+config, not instance data, which is why it's cleared regardless of
+`keep_data` rather than following that flag the way the Docker volume does.
+
 **`remove` also offers to clean up a network-mode instance's reverse-proxy
 configuration.** `_offer_proxy_removal` (ops/commands.py), the reverse of
 `create`'s own `_offer_proxy_setup`: if a proxy is currently running and

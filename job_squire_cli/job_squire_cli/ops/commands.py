@@ -631,6 +631,8 @@ def remove(name, keep_data, remove_image, skip_proxy_cleanup, skip_tailscale_cle
             click.echo(f"Image removed: {result.image}")
         elif result.image:
             click.echo(f"Image kept ({result.image}): {result.image_kept_reason}")
+    if result.query_config_cleared:
+        click.echo("MCP query config (endpoint/token) cleared.")
 
     confirm = (lambda _msg: True) if assume_yes else click.confirm
     if instance.mode == "network" and not skip_proxy_cleanup:
