@@ -19,6 +19,15 @@ footer) and the `job-squire-cli` package as `<VERSION>+<build-sha>` (PEP 440). S
   CVEs); those entries are removed, so a future finding in those packages would surface instead
   of being silently ignored.
 
+### Fixed
+
+- `GET /jobs` could raise `TypeError: can't compare offset-naive and offset-aware
+  datetimes` when computing the "stale" badge, since SQLite round-trips a
+  `Job.updated_at`/`created_at` value as naive or tz-aware depending on exactly how
+  it was written (surfaced building the 2026-09-08 audit's TEST-01 destructive-route
+  tests, left open at the time). `_stale_cutoffs()` now builds aware UTC cutoffs and
+  `jobs_list()`'s per-job comparisons normalize both sides before comparing.
+
 ## [0.8.5] - 2026-10-29
 
 ### Fixed

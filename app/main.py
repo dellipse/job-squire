@@ -172,11 +172,32 @@ def _stale_cutoffs():
 
     Returns (saved_cutoff, active_cutoff, active_statuses).
     """
-    now = datetime.utcnow()
+    now = datetime.now(timezone.utc)
     saved_cutoff = now - timedelta(days=14)
     active_cutoff = now - timedelta(days=21)
     active_statuses = ["Applied", "Phone Screen", "Interview", "Final Interview"]
     return saved_cutoff, active_cutoff, active_statuses
+
+
+def _as_aware_utc(dt):
+    """Normalize a Job.created_at/updated_at value to a tz-aware UTC
+    datetime before comparing it to another datetime in Python.
+
+    These columns are always written as UTC (see models.py), but SQLite has
+    no native timezone-aware storage: a value written through the ORM's own
+    bind processor round-trips as naive, while a value written any other way
+    that happens to include a "+00:00"/"Z" suffix (e.g. a raw SQL UPDATE
+    using datetime.isoformat()) round-trips as aware. Both can be present in
+    the same table, so any Python-level `<=`/`>=` comparison against these
+    columns must normalize both sides first -- comparing a raw column value
+    straight against another datetime raised a real "can't compare
+    offset-naive and offset-aware datetimes" TypeError in GET /jobs
+    (surfaced building tests/test_destructive_routes.py for the 2026-09-08
+    audit's TEST-01, fixed here).
+    """
+    if dt is not None and dt.tzinfo is None:
+        return dt.replace(tzinfo=timezone.utc)
+    return dt
 
 
 # --------------------------------------------------------------------------
