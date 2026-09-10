@@ -178,7 +178,11 @@ hidden-input prompt (the default when the flag is omitted), or the matching
 Flag values themselves are also validated at the input boundary against
 control-character, hostname-shape, and YAML-unsafe-character injection
 (SEC-08), closing several ways a crafted flag value could smuggle an extra
-line into `.env`/nginx confs or break out of a quoted YAML scalar.
+line into `.env`/nginx confs or break out of a quoted YAML scalar. This
+covers `--image` (`create`, `restore`), `--network` (`proxy`, `dns duckdns`,
+`dns cloudflare`), and `--timezone` (same three) as of a 2026-09-10 follow-up
+pass -- flagged at audit time as having the same shape but not named in the
+original finding.
 
 ## Query group configuration
 

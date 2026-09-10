@@ -235,6 +235,11 @@ def create(name, mode, hostname, mcp_hostname, import_from, copy_keys, admin_use
     if admin_password is not None:
         _reject_control_chars(admin_password, "--admin-password")
     _reject_control_chars(user_password, "--user-password")
+    # SEC-08 follow-up (2026-09-08 audit): --image is templated unquoted into
+    # docker-compose.yml's `image: {image}` line (ops/compose.py's
+    # render_compose_yaml) -- same newline-smuggles-a-new-line shape as the
+    # values above, just a different generated file.
+    _reject_control_chars(image, "--image")
 
     if not name:
         name = click.prompt("Instance name")
@@ -1423,6 +1428,10 @@ def restore_cmd(archive_path, rename_to, overwrite, passphrase, passphrase_file,
         passphrase, passphrase_file, "JOB_SQUIRE_BACKUP_PASSPHRASE",
         prompt_label="Backup passphrase",
     )
+    # SEC-08 follow-up (2026-09-08 audit): same unquoted docker-compose.yml
+    # `image:` line as --image on `create` -- see its comment there.
+    if image is not None:
+        _reject_control_chars(image, "--image")
 
     try:
         opened = backup.open_backup(archive_path, passphrase)
@@ -1535,6 +1544,12 @@ def proxy_cmd(name, proxy_container, config_dir, network, no_install, swag_timez
         _reject_control_chars(proxy_container, "--container")
     if swag_url:
         swag_url = _validate_hostname(swag_url, "--url")
+    # SEC-08 follow-up (2026-09-08 audit): --network is templated unquoted
+    # into two YAML spots (render_compose_yaml's `{proxy_network}:` network
+    # block, render_swag_compose's `- {network}` list item); --timezone
+    # into render_swag_compose's double-quoted `TZ: "{timezone}"`.
+    _reject_control_chars(network, "--network")
+    _reject_yaml_unsafe(swag_timezone, "--timezone")
 
     confirm = (lambda _msg: True) if assume_yes else click.confirm
     # Path(instance.data_dir), not paths.instance_root(instance.name): same
@@ -1631,6 +1646,10 @@ def dns_duckdns_cmd(name, subdomain, token, wildcard, network, timezone, no_wait
     # (ops/proxy.py's render_swag_compose) -- see the SEC-08 helpers above.
     subdomain = _validate_hostname(subdomain, "--subdomain")
     token = _reject_yaml_unsafe(token, "--token")
+    # SEC-08 follow-up (2026-09-08 audit): same --network/--timezone shape
+    # as `job-squire proxy` -- see its comment above.
+    _reject_control_chars(network, "--network")
+    timezone = _reject_yaml_unsafe(timezone, "--timezone")
     try:
         result = dns_ops.configure_duckdns(
             subdomain=subdomain, token=token, wildcard=wildcard, runtime=instance.runtime,
@@ -1661,6 +1680,10 @@ def dns_cloudflare_cmd(name, domain, api_token, network, timezone, no_wait, time
     # _write_cloudflare_credentials) -- see the SEC-08 helpers above.
     domain = _validate_hostname(domain, "--domain")
     api_token = _reject_yaml_unsafe(api_token, "--token")
+    # SEC-08 follow-up (2026-09-08 audit): same --network/--timezone shape
+    # as `job-squire proxy` -- see its comment above.
+    _reject_control_chars(network, "--network")
+    timezone = _reject_yaml_unsafe(timezone, "--timezone")
     try:
         result = dns_ops.configure_cloudflare(
             domain=domain, api_token=api_token, runtime=instance.runtime,

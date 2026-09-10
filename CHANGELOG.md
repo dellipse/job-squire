@@ -32,6 +32,13 @@ footer) and the `job-squire-cli` package as `<VERSION>+<build-sha>` (PEP 440). S
   against it (DEAD-05, 2026-09-08 audit — the fix was deferred at the time). `remove_instance()`
   now clears the removed instance's entry, reported as "MCP query config (endpoint/token)
   cleared." when there was one to clear.
+- `job-squire create --image`/`restore --image`/`proxy --network`/`--timezone`/`dns duckdns
+  --network`/`--timezone`/`dns cloudflare --network`/`--timezone` accepted the value with no
+  validation (SEC-08 follow-up, 2026-09-08 audit — flagged at the time as having the same
+  injection shape as the flags already fixed, but out of scope for that pass). A newline in
+  `--image`/`--network` could smuggle an extra line into the generated `docker-compose.yml`;
+  a double quote in `--timezone` could break out of its quoted YAML scalar. Now validated at
+  the CLI boundary the same way the other flags already were.
 
 ### Changed
 
