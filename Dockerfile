@@ -48,8 +48,13 @@ ENV LSIO_FIRST_PARTY=false
 #  - musl / musl-utils 1.2.6-r2: CVE-2026-107891 (Trivy severity UNKNOWN,
 #    code-scanning alert #302, 2026-10-29); 1.2.6-r3 fixes it. Upgraded as a
 #    pair since both come from the same musl source package.
+# Added 2026-12-21:
+#  - busybox / busybox-binsh / ssl_client 1.37.0-r31: CVE-2026-38754,
+#    CVE-2026-124747, CVE-2026-140044 (HIGH); 1.37.0-r35 fixes all three.
+#    Upgraded together since all come from the busybox source package.
 RUN apk add --no-cache --upgrade c-ares jq libssl3 libcrypto3 curl libcurl \
-        brotli-libs ca-certificates ca-certificates-bundle musl musl-utils
+        brotli-libs ca-certificates ca-certificates-bundle musl musl-utils \
+        busybox busybox-binsh ssl_client
 
 ENV PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1 \
