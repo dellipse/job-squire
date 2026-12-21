@@ -178,7 +178,11 @@ hidden-input prompt (the default when the flag is omitted), or the matching
 Flag values themselves are also validated at the input boundary against
 control-character, hostname-shape, and YAML-unsafe-character injection
 (SEC-08), closing several ways a crafted flag value could smuggle an extra
-line into `.env`/nginx confs or break out of a quoted YAML scalar.
+line into `.env`/nginx confs or break out of a quoted YAML scalar. This
+covers `--image` (`create`, `restore`), `--network` (`proxy`, `dns duckdns`,
+`dns cloudflare`), and `--timezone` (same three) as of a 2026-09-10 follow-up
+pass -- flagged at audit time as having the same shape but not named in the
+original finding.
 
 ## Query group configuration
 
@@ -482,6 +486,19 @@ removed once the last instance referencing it is gone. A failed `rmi`
 image) is reported, not raised, so it never blocks the rest of the
 removal. `uninstall` uses the exact same machinery but flips the
 operator-facing default to "remove" -- see below.
+
+**`remove` always clears the instance's entry from `mcp.json`, unconditionally,
+regardless of `--keep-data`/`--delete-data`.** That file (`query/config.py`) holds
+the `query` command group's per-instance MCP endpoint and any local static
+token saved by `configure --mcp-token`/`--endpoint`, keyed by instance name
+with no lifecycle tie to the registry entry `remove` already clears -- so
+without this, a removed instance's name kept resolving to a live-looking
+endpoint/token for a container that no longer exists (DEAD-05, 2026-09-08
+audit). Best-effort: a malformed or unwritable `mcp.json` is reported, not
+raised, so it can never block an otherwise-successful removal that already
+tore the container down and cleared the registry. It's host-side CLI
+config, not instance data, which is why it's cleared regardless of
+`keep_data` rather than following that flag the way the Docker volume does.
 
 **`remove` also offers to clean up a network-mode instance's reverse-proxy
 configuration.** `_offer_proxy_removal` (ops/commands.py), the reverse of

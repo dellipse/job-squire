@@ -2773,3 +2773,134 @@ def test_proxy_rejects_invalid_url(runner, monkeypatch, tmp_path):
     assert result.exit_code == 1
     assert "--url" in result.output
     assert "not a valid hostname" in result.output
+
+
+# SEC-08 follow-up (2026-09-08 audit): --image, --network, and --timezone
+# were flagged at the time as having the same unquoted/double-quoted YAML
+# injection shape as the values above, but weren't named in the original
+# finding and were left as a follow-up. --image is templated unquoted into
+# docker-compose.yml's `image:` line (ops/compose.py's render_compose_yaml);
+# --network into two spots, also unquoted (render_compose_yaml's own
+# `{proxy_network}:` network block, and render_swag_compose's
+# `- {network}` list item); --timezone into render_swag_compose's
+# double-quoted `TZ: "{timezone}"`.
+
+
+def test_create_rejects_image_with_newline(runner, monkeypatch):
+    monkeypatch.setattr(lc, "create_instance", _fail_if_called)
+    result = runner.invoke(
+        main, ["create", "castelo", "--mode", "local", "--image", "ghcr.io/evil/image:latest\nEVIL: true"],
+    )
+    assert result.exit_code == 1
+    assert "--image" in result.output
+    assert "newline" in result.output
+
+
+def test_create_allows_image_with_ordinary_characters(runner, monkeypatch):
+    captured = {}
+
+    def fake_create_instance(**kwargs):
+        captured.update(kwargs)
+        raise lc.LifecycleError("stub: stopped after validation, before touching a runtime")
+
+    monkeypatch.setattr(lc, "create_instance", fake_create_instance)
+    result = runner.invoke(
+        main, ["create", "castelo", "--mode", "local",
+               "--image", "ghcr.io/dellipse/job-squire:0.8.3@sha256:" + "a" * 64],
+    )
+    assert result.exit_code == 1
+    assert captured["image"] == "ghcr.io/dellipse/job-squire:0.8.3@sha256:" + "a" * 64
+
+
+def test_restore_rejects_image_with_carriage_return(runner, monkeypatch, tmp_path):
+    archive = tmp_path / "archive.tgz"
+    archive.write_bytes(b"stand-in")
+    monkeypatch.setattr(bk, "open_backup", _fail_if_called)
+    result = runner.invoke(
+        main, ["restore", str(archive), "--passphrase", "s3cr3t!", "--image", "evil\rEVIL: true"],
+    )
+    assert result.exit_code == 1
+    assert "--image" in result.output
+    assert "carriage return" in result.output
+
+
+def test_proxy_rejects_network_with_nul_byte(runner, monkeypatch, tmp_path):
+    _register_network_instance(tmp_path)
+    monkeypatch.setattr(proxy_ops, "provision_instance_proxy", _fail_if_called)
+    result = runner.invoke(main, ["proxy", "castelo", "--network", "job-squire-proxy\x00evil"])
+    assert result.exit_code == 1
+    assert "--network" in result.output
+    assert "NUL" in result.output
+
+
+def test_proxy_rejects_timezone_with_double_quote(runner, monkeypatch, tmp_path):
+    _register_network_instance(tmp_path)
+    monkeypatch.setattr(proxy_ops, "provision_instance_proxy", _fail_if_called)
+    result = runner.invoke(main, ["proxy", "castelo", "--timezone", 'Etc/UTC"\n      EVIL: "true'])
+    assert result.exit_code == 1
+    assert "--timezone" in result.output
+    assert "double quote" in result.output
+
+
+def test_dns_duckdns_rejects_network_with_newline(runner, monkeypatch, tmp_path):
+    _register_network_instance(tmp_path)
+    monkeypatch.setattr(dns_ops, "configure_duckdns", _fail_if_called)
+    result = runner.invoke(
+        main, ["dns", "duckdns", "castelo", "--subdomain", "castelo", "--token", "tok123",
+               "--network", "job-squire-proxy\nEVIL: true"],
+    )
+    assert result.exit_code == 1
+    assert "--network" in result.output
+    assert "newline" in result.output
+
+
+def test_dns_duckdns_rejects_timezone_with_backslash(runner, monkeypatch, tmp_path):
+    _register_network_instance(tmp_path)
+    monkeypatch.setattr(dns_ops, "configure_duckdns", _fail_if_called)
+    result = runner.invoke(
+        main, ["dns", "duckdns", "castelo", "--subdomain", "castelo", "--token", "tok123",
+               "--timezone", "Etc\\UTC"],
+    )
+    assert result.exit_code == 1
+    assert "--timezone" in result.output
+    assert "backslash" in result.output
+
+
+def test_dns_cloudflare_rejects_network_with_newline(runner, monkeypatch, tmp_path):
+    _register_network_instance(tmp_path)
+    monkeypatch.setattr(dns_ops, "configure_cloudflare", _fail_if_called)
+    result = runner.invoke(
+        main, ["dns", "cloudflare", "castelo", "--domain", "example.com", "--token", "cf-tok",
+               "--network", "job-squire-proxy\nEVIL: true"],
+    )
+    assert result.exit_code == 1
+    assert "--network" in result.output
+    assert "newline" in result.output
+
+
+def test_dns_cloudflare_rejects_timezone_with_double_quote(runner, monkeypatch, tmp_path):
+    _register_network_instance(tmp_path)
+    monkeypatch.setattr(dns_ops, "configure_cloudflare", _fail_if_called)
+    result = runner.invoke(
+        main, ["dns", "cloudflare", "castelo", "--domain", "example.com", "--token", "cf-tok",
+               "--timezone", 'Etc/UTC"\n      EVIL: "true'],
+    )
+    assert result.exit_code == 1
+    assert "--timezone" in result.output
+    assert "double quote" in result.output
+
+
+def test_proxy_allows_ordinary_network_and_timezone(runner, monkeypatch, tmp_path):
+    _register_network_instance(tmp_path)
+    captured = {}
+
+    def fake_provision(instance, **kwargs):
+        captured.update(network=kwargs.get("network"), swag_timezone=kwargs.get("swag_timezone"))
+        raise proxy_ops.ProxyError("stub: stopped after validation")
+
+    monkeypatch.setattr(proxy_ops, "provision_instance_proxy", fake_provision)
+    result = runner.invoke(
+        main, ["proxy", "castelo", "--network", "job-squire-proxy", "--timezone", "America/Los_Angeles"],
+    )
+    assert result.exit_code == 1
+    assert captured == {"network": "job-squire-proxy", "swag_timezone": "America/Los_Angeles"}

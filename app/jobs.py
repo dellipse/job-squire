@@ -36,7 +36,7 @@ from werkzeug.utils import secure_filename
 from .db_utils import commit
 from .extensions import db
 from .forms import AttachmentForm, ConfirmForm, InterviewForm, JobForm
-from .main import _csv_safe, _singleton, _stale_cutoffs, admin_required
+from .main import _as_aware_utc, _csv_safe, _singleton, _stale_cutoffs, admin_required
 from .models import ACTIVE_STATUSES, STATUSES, AIConfig, Attachment, Interview, Job, JobNote
 from .task_status import _StatusLogHandler, _TaskStatus
 
@@ -278,9 +278,10 @@ def jobs_list():
     _stale_active = set(_stale_active_list)
     stale_map: dict[int, str] = {}
     for _j in jobs:
-        if _j.status == "Saved" and _j.created_at and _j.created_at <= _saved_cutoff:
+        if _j.status == "Saved" and _j.created_at and _as_aware_utc(_j.created_at) <= _saved_cutoff:
             stale_map[_j.id] = "stale-lead"
-        elif _j.status in _stale_active and _j.updated_at and _j.updated_at <= _active_cutoff:
+        elif (_j.status in _stale_active and _j.updated_at
+              and _as_aware_utc(_j.updated_at) <= _active_cutoff):
             stale_map[_j.id] = "stale-active"
 
     return render_template(
@@ -378,7 +379,7 @@ def job_detail(job_id):
     ai_cfg = _singleton(AIConfig)
     gcal_urls = {iv.id: _gcal_interview_url(iv, job) for iv in job.interviews}
     return render_template("job_detail.html", job=job, today=date.today(),
-                           confirm_form=ConfirmForm(), ai_mode=ai_cfg.mode,
+                           confirm_form=ConfirmForm(),
                            connector_name=ai_cfg.connector_name or "job-squire",
                            gcal_urls=gcal_urls)
 

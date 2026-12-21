@@ -131,13 +131,6 @@ def settings_ai_mode():
         "settings_ai_mode: saving api_enabled=%s form_keys=%s",
         cfg.api_enabled, list(request.form.keys()),
     )
-    # Keep legacy mode field in sync.
-    if cfg.api_enabled:
-        cfg.mode = "api"
-    elif cfg.mcp_enabled:
-        cfg.mode = "mcp"
-    else:
-        cfg.mode = "manual"
     commit()
     flash("AI features saved.", "success")
     return redirect(url_for("settings.settings"))
@@ -155,15 +148,6 @@ def settings_claude_pro():
         "settings_claude_pro: saving mcp_enabled=%s claude_buttons_enabled=%s form_keys=%s",
         cfg.mcp_enabled, cfg.claude_buttons_enabled, list(request.form.keys()),
     )
-    # Keep legacy mode field in sync.
-    if cfg.api_enabled and cfg.mcp_enabled:
-        cfg.mode = "api"
-    elif cfg.api_enabled:
-        cfg.mode = "api"
-    elif cfg.mcp_enabled:
-        cfg.mode = "mcp"
-    else:
-        cfg.mode = "manual"
     commit()
     db.session.expire(cfg)
     log.info(

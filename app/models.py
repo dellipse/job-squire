@@ -435,7 +435,10 @@ class AIConfig(db.Model):
     __tablename__ = "ai_config"
 
     id = db.Column(db.Integer, primary_key=True)
-    mode = db.Column(db.String(20), default="manual")  # legacy — kept for migration; use api_enabled/mcp_enabled
+    # legacy (QUAL-03) — no longer read or written by application logic; the column and its
+    # one-time backfill in app/__init__.py::_run_migrations() are kept, not dropped, per the
+    # same "don't risk a DROP COLUMN migration" call already made for mcp_token_enc (DEAD-02).
+    mode = db.Column(db.String(20), default="manual")
     # Independent feature toggles — all can be on simultaneously
     api_enabled = db.Column(db.Boolean, default=False)   # Automatic: app calls AI providers on a schedule
     mcp_enabled = db.Column(db.Boolean, default=False)   # MCP Connector: live read/write endpoint
@@ -455,7 +458,8 @@ class AIConfig(db.Model):
     mcp_api_key_allow_network = db.Column(db.Boolean, default=False)
     connector_name = db.Column(db.String(120), default="job-squire")
     thinking_mode = db.Column(db.String(20), default="disabled")  # disabled | low | medium | high (Anthropic only)
-    # Legacy per-feature toggles (superseded by AITaskConfig.enabled; kept for migration)
+    # Legacy per-feature toggles (QUAL-03) — superseded by AITaskConfig.enabled and no longer
+    # read by worker.py's runtime gating; still read once by _seed_task_configs()'s backfill.
     auto_triage_enabled = db.Column(db.Boolean, default=False)
     triage_model = db.Column(db.String(80), default="claude-haiku-4-5")
     auto_followup_enabled = db.Column(db.Boolean, default=False)

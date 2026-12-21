@@ -179,14 +179,26 @@ def clear_token(name: str) -> None:
         _write_raw_config(data)
 
 
-def remove_instance_config(name: str) -> None:
+def remove_instance_config(name: str) -> bool:
+    """Drop `name`'s entry (endpoint + any stored token) from mcp.json.
+
+    Called by ops/lifecycle.py's remove_instance() so removing a job-squire
+    instance doesn't leave an orphaned endpoint/token behind here -- this
+    file is keyed by instance name with no lifecycle tie to the registry
+    (see the module docstring), so nothing else cleans it up (DEAD-05,
+    2026-09-08 audit). Returns True if an entry was actually removed, False
+    if the instance had none configured here (a no-op, not an error --
+    `--endpoint`/`--token` on the query commands don't require `configure`
+    to have ever been run for this instance).
+    """
     data = load_raw_config()
     if name not in data["instances"]:
-        return
+        return False
     del data["instances"][name]
     if data.get("default") == name:
         data["default"] = next(iter(data["instances"]), None)
     _write_raw_config(data)
+    return True
 
 
 # ── Resolution (read by the query group) ─────────────────────────────────

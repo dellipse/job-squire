@@ -7,7 +7,7 @@
     <p class="sub">{{ job.company }}{% if job.location %} · {{ job.location }}{% endif %} · <span class="status s-{{ job.status | replace(' ', '') }}">{{ job.status }}</span></p>
   </div>
   <div class="actions">
-    {% if ai_mode == 'api' %}
+    {% if ai_api_enabled %}
     <form method="post" action="{{ url_for('jobs.job_score_fit', job_id=job.id) }}" target="_blank" style="display:inline">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       <button class="btn btn-primary" type="submit" data-loading-text="Opened in a new tab…">Score fit</button>
@@ -32,7 +32,7 @@
     <button class="btn btn-outline open-in-claude-btn"
             data-prompt="{{ fu_prompt | e }}">Draft follow-up in Claude ↗</button>
     {% endif %}
-    {% if ai_mode == 'api' %}
+    {% if ai_api_enabled %}
     <form method="post" action="{{ url_for('jobs.job_ats_gap', job_id=job.id) }}"
           target="_blank" style="display:inline">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
@@ -219,7 +219,7 @@
   <div class="card-head">
     <h2>Interview debriefs</h2>
     <div class="actions">
-      {% if ai_mode == 'api' %}
+      {% if ai_api_enabled %}
       <form method="post" action="{{ url_for('jobs.job_prep_interview', job_id=job.id) }}" target="_blank" style="display:inline">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <button class="btn" type="submit" data-loading-text="Opened in a new tab…">Prep for interview</button>

@@ -19,6 +19,38 @@ footer) and the `job-squire-cli` package as `<VERSION>+<build-sha>` (PEP 440). S
   CVEs); those entries are removed, so a future finding in those packages would surface instead
   of being silently ignored.
 
+### Fixed
+
+- `GET /jobs` could raise `TypeError: can't compare offset-naive and offset-aware
+  datetimes` when computing the "stale" badge, since SQLite round-trips a
+  `Job.updated_at`/`created_at` value as naive or tz-aware depending on exactly how
+  it was written (surfaced building the 2026-09-08 audit's TEST-01 destructive-route
+  tests, left open at the time). `_stale_cutoffs()` now builds aware UTC cutoffs and
+  `jobs_list()`'s per-job comparisons normalize both sides before comparing.
+- `job-squire remove` left an orphaned endpoint/token behind in the query group's local
+  `mcp.json` config for any instance that had `configure --mcp-token`/`--endpoint` run
+  against it (DEAD-05, 2026-09-08 audit — the fix was deferred at the time). `remove_instance()`
+  now clears the removed instance's entry, reported as "MCP query config (endpoint/token)
+  cleared." when there was one to clear.
+- `job-squire create --image`/`restore --image`/`proxy --network`/`--timezone`/`dns duckdns
+  --network`/`--timezone`/`dns cloudflare --network`/`--timezone` accepted the value with no
+  validation (SEC-08 follow-up, 2026-09-08 audit — flagged at the time as having the same
+  injection shape as the flags already fixed, but out of scope for that pass). A newline in
+  `--image`/`--network` could smuggle an extra line into the generated `docker-compose.yml`;
+  a double quote in `--timezone` could break out of its quoted YAML scalar. Now validated at
+  the CLI boundary the same way the other flags already were.
+
+### Changed
+
+- Sunset the legacy `AIConfig.mode` and `auto_triage_enabled`/`auto_followup_enabled`/
+  `auto_weekly_review_enabled` columns (QUAL-03, 2026-09-08 audit, now that a release has
+  shipped since `api_enabled`/`mcp_enabled`/`AITaskConfig` superseded them): application
+  code no longer reads or writes `mode`, and the worker's scheduled jobs no longer fall
+  back to the legacy per-feature booleans — every task's `AITaskConfig.enabled` row is
+  created on first boot after upgrade and consulted unconditionally from then on. The
+  columns themselves, and the one-time migration that backfills them, are unchanged — no
+  user-facing behavior change for anyone already running a recent version.
+
 ## [0.8.5] - 2026-10-29
 
 ### Fixed

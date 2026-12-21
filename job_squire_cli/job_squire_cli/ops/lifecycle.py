@@ -35,6 +35,7 @@ from typing import Callable
 
 from . import compose, ports, runtime as runtime_mod, secrets_copy
 from .paths import instance_root
+from ..query.config import QueryConfigError, remove_instance_config as _remove_query_config
 from .registry import (
     Drift,
     Instance,
@@ -553,6 +554,7 @@ class RemoveResult:
     image_removed: bool = False
     image_kept_reason: str | None = None
     volumes_removed: list[str] = field(default_factory=list)
+    query_config_cleared: bool = False
 
 
 def _image_still_in_use(image: str, *, data_root: Path | None) -> bool:
@@ -614,6 +616,10 @@ def remove_instance(
     running (that's a `docker compose down` default, not a job-squire
     bug we introduced) -- without this flag an instance's image is left
     on disk exactly as it always has been.
+
+    Always also drops this instance's entry from mcp.json (the query
+    group's endpoint/token config), regardless of `keep_data` -- that file
+    is host-side CLI config, not instance data.
     """
     instance = _require_instance(name)
     root = _instance_root(instance, data_root)
@@ -654,6 +660,18 @@ def remove_instance(
         compose.compose_down(instance.runtime, root, container_name, run=run, remove_volumes=not keep_data)
     _registry_remove(instance.name)
 
+    # DEAD-05 (2026-09-08 audit): drop this instance's entry from mcp.json
+    # (query/config.py) too -- it's keyed by instance name with no lifecycle
+    # tie to the registry, so nothing else clears it, leaving an orphaned
+    # endpoint/token behind for an instance that no longer exists. Best
+    # effort: a malformed/unwritable mcp.json shouldn't block an otherwise
+    # successful instance removal that already tore down the container and
+    # cleared the registry.
+    try:
+        query_config_cleared = _remove_query_config(instance.name)
+    except (QueryConfigError, OSError):
+        query_config_cleared = False
+
     volumes_removed: list[str] = []
     if not keep_data:
         shutil.rmtree(root, ignore_errors=True)
@@ -688,7 +706,7 @@ def remove_instance(
     return RemoveResult(
         name=instance.name, data_dir=root, data_kept=keep_data,
         image=image, image_removed=image_removed, image_kept_reason=image_kept_reason,
-        volumes_removed=volumes_removed,
+        volumes_removed=volumes_removed, query_config_cleared=query_config_cleared,
     )
 
 

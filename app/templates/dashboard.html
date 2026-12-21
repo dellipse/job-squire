@@ -83,7 +83,7 @@
         <strong>Applied jobs without kits</strong>
         <span class="muted small">Application Kit Queue routine will build these</span>
       </div>
-      {% if ai_mode == 'api' %}
+      {% if ai_api_enabled %}
       <a class="btn btn-sm btn-primary" href="{{ url_for('kits.kit_batch') }}">Build kits ↗</a>
       {% else %}
       <a class="btn btn-sm btn-outline" href="{{ url_for('jobs.jobs_list', status='unkitted') }}">View jobs ↗</a>
