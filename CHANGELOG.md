@@ -12,6 +12,8 @@ footer) and the `job-squire-cli` package as `<VERSION>+<build-sha>` (PEP 440). S
 
 ### Security
 
+- Upgrade busybox, busybox-binsh and ssl_client in the Docker image to pick up fixes for
+  CVE-2026-38754, CVE-2026-124747 and CVE-2026-140044.
 - The Docker image no longer ships pip. The venv's pip and Alpine's `py3-pip` are installed,
   used to build the venv, and uninstalled within the same image layer, and the build fails if
   either is still importable. Nothing at runtime used pip, but it carried its own vendored
