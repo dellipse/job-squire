@@ -43,6 +43,7 @@ from flask import (
     redirect,
     render_template,
     request,
+    session,
     send_file,
     url_for,
 )
@@ -50,7 +51,7 @@ from flask_login import current_user, login_required
 from sqlalchemy import text
 from werkzeug.utils import secure_filename
 
-from . import ai, privacy
+from . import ai, openrouter_oauth, privacy
 from .backup import build_backup_archive
 from .crypto import decrypt, dump_encrypted_json, encrypt, load_encrypted_json
 from .db_utils import commit
@@ -432,6 +433,60 @@ def ai_provider_edit(pid):
     commit()
     flash(f"Updated {p.display_name}.", "success")
     return redirect(url_for("settings.settings") + "#tab-claude")
+
+
+_OPENROUTER_SESSION_KEY = "openrouter_oauth"
+
+
+def _openrouter_callback_url() -> str:
+    public = os.environ.get("PUBLIC_URL", "").strip().rstrip("/")
+    path = url_for("settings.openrouter_callback")
+    return public + path if public else url_for("settings.openrouter_callback", _external=True)
+
+
+@settings_bp.route("/settings/ai/openrouter/connect")
+@login_required
+@admin_required
+def openrouter_connect():
+    """Start OpenRouter sign-in. A plain link: CSP form-action would block a POST redirect."""
+    verifier, state = openrouter_oauth.new_attempt()
+    # The session cookie is signed, not encrypted, so encrypt the verifier.
+    session[_OPENROUTER_SESSION_KEY] = {
+        "verifier": encrypt(current_app.config["SECRET_KEY"], verifier),
+        "state": state,
+    }
+    return redirect(openrouter_oauth.authorize_url(_openrouter_callback_url(), verifier, state))
+
+
+@settings_bp.route("/settings/ai/openrouter/callback")
+@login_required
+@admin_required
+def openrouter_callback():
+    back = url_for("settings.settings") + "#tab-claude"
+    attempt = session.pop(_OPENROUTER_SESSION_KEY, None)
+    code = request.args.get("code", "")
+    state = request.args.get("state", "")
+    if not attempt or not code or not hmac.compare_digest(state.encode(), attempt["state"].encode()):
+        flash("OpenRouter was not connected. Start again from the Connect button.", "warning")
+        return redirect(back)
+
+    secret = current_app.config["SECRET_KEY"]
+    try:
+        key = openrouter_oauth.exchange_code(code, decrypt(secret, attempt["verifier"]))
+    except openrouter_oauth.OpenRouterError as e:
+        flash(f"OpenRouter was not connected: {e}.", "danger")
+        return redirect(back)
+
+    p = AIProviderConfig.query.filter_by(provider="openrouter").order_by(AIProviderConfig.rank).first()
+    if p is None:
+        top = db.session.query(db.func.max(AIProviderConfig.rank)).scalar() or 0
+        p = AIProviderConfig(provider="openrouter", rank=top + 1, model="openrouter/free")
+        db.session.add(p)
+    p.api_key_enc = encrypt(secret, key)
+    p.enabled = True
+    commit()
+    flash("OpenRouter connected. Use Test on its row to check it.", "success")
+    return redirect(back)
 
 
 @settings_bp.route("/settings/ai/providers/<int:pid>/delete", methods=["POST"])

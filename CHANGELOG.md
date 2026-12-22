@@ -10,6 +10,11 @@ footer) and the `job-squire-cli` package as `<VERSION>+<build-sha>` (PEP 440). S
 
 ## [Unreleased]
 
+### Added
+
+- **Connect with OpenRouter** on the AI Providers card: sign in and approve, and the API key is
+  saved without copying it (OAuth PKCE).
+
 ### Security
 
 - Upgrade busybox, busybox-binsh and ssl_client in the Docker image to pick up fixes for

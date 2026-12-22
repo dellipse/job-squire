@@ -346,6 +346,11 @@
       <strong>OpenRouter is recommended</strong> for most users — free API key, access to dozens of models.
     </p>
 
+    <p style="margin-bottom:.75rem">
+      <a class="btn btn-sm btn-primary" href="{{ url_for('settings.openrouter_connect') }}">Connect with OpenRouter</a>
+      <span class="muted small">Sign in and approve; there is no key to copy. Replaces the key on your first OpenRouter provider, if you have one.</span>
+    </p>
+
     {% if ai_providers %}
 
     {# ── Provider table with inline edit rows ── #}
