@@ -782,6 +782,8 @@ def settings():
 
     # Build routine prompts for the Claude tab.
     from .prompts import (
+        connector_search_prompt,
+        schedule_search_prompt,
         ROUTINE_DESCRIPTIONS,
         morning_briefing_prompt,
         new_job_triage_prompt,
@@ -823,6 +825,8 @@ def settings():
 
     return render_template(
         "settings.html", cfg=cfg, smtp=smtp, providers=providers, runs=runs,
+        schedule_connector=cname, search_prompt=connector_search_prompt(cname),
+        schedule_prompt=schedule_search_prompt(cname),
         worker_stale=worker_health["stale"], worker_last_seen=worker_health["last_seen"],
         ingest_enabled=bool(os.environ.get("INGEST_API_KEY")),
         ai_cfg=ai_cfg, ai_key_set=bool(ai_cfg.api_key_enc),

@@ -7,6 +7,7 @@
   <div class="actions">
     {% if claude_buttons_enabled and search_prompt %}
     <button class="btn btn-outline open-in-claude-btn" data-prompt="{{ search_prompt | e }}">Search jobs in Claude ↗</button>
+    {% if current_user.is_admin %}<a class="btn btn-outline" href="{{ url_for('settings.settings') }}#tab-search">Schedule daily search</a>{% endif %}
     {% endif %}
     <a class="btn btn-outline" href="{{ url_for('jobs.export_csv') }}">Export CSV</a>
     <a class="btn btn-primary" href="{{ url_for('jobs.job_new') }}">+ Add job</a>

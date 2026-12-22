@@ -12,6 +12,8 @@ footer) and the `job-squire-cli` package as `<VERSION>+<build-sha>` (PEP 440). S
 
 ### Added
 
+- **Set up daily search in Claude** on Settings → Search: creates a Claude scheduled task that
+  searches Indeed and ZipRecruiter and saves new postings through the MCP connector.
 - **Connect with OpenRouter** on the AI Providers card: sign in and approve, and the API key is
   saved without copying it (OAuth PKCE).
 
