@@ -101,11 +101,14 @@ def company_from_url(name, url):
         m = re.match(rf"/{_SLUG}(/|$)", path)
         if host in hosts and m:
             return {**entry, "adapter": adapter, "params": {"slug": m.group(1)}}
-    h = re.fullmatch(r"([a-z0-9-]+)\.(wd\d+)\.myworkdayjobs\.com", host)
+    # tenant.wdN.myworkdayjobs.com, split rather than matched as one pattern.
+    labels = host.split(".")
+    workday = (len(labels) == 4 and labels[2:] == ["myworkdayjobs", "com"]
+               and re.fullmatch(_SLUG, labels[0]) and re.fullmatch(r"wd\d+", labels[1]))
     s = re.match(rf"/(?:[a-z]{{2}}-[A-Z]{{2}}/)?{_SLUG}(/|$)", path)
-    if h and s:
+    if workday and s:
         return {**entry, "adapter": "workday",
-                "params": {"tenant": h.group(1), "dc": h.group(2), "site": s.group(1)}}
+                "params": {"tenant": labels[0], "dc": labels[1], "site": s.group(1)}}
     return entry
 
 
