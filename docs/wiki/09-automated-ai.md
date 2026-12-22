@@ -2,7 +2,7 @@
 
 When **Automatic Features** is enabled in **Settings → AI**, Job Squire gains four server-side automated tasks that run in the background on a schedule.
 
-You do not need a Claude subscription or Anthropic API key. Free providers — OpenRouter, Google AI Studio, Cerebras, GitHub Models, Groq, or a local Ollama/LiteLLM instance — can power all of these. See [Setting Up AI](10-ai-setup.md) for setup.
+You do not need a Claude subscription or Anthropic API key. Free providers — OpenRouter, Google AI Studio, Groq, or a local Ollama/LiteLLM instance — can power all of these. See [Setting Up AI](10-ai-setup.md) for setup.
 
 > **Also have MCP?** Automatic Features and the MCP Connector are independent toggles — you can enable both at the same time. The MCP connector gives you live interactive access via Claude Pro or other agents; Automatic Features handle the scheduled background work.
 
@@ -27,7 +27,7 @@ Each task has its own provider configuration:
 
 This lets you use different providers for different tasks. For example: a fast free provider for triage, a more capable model for weekly review.
 
-**Triage tasks** (Feature 1 and 2) use a smaller context window and shorter prompts. Triage-only providers (e.g. Cerebras free tier) are only available for these tasks.
+**Triage tasks** (Feature 1 and 2) use a smaller context window and shorter prompts. Triage-only providers (e.g. small-context models) are only available for these tasks.
 
 **Analysis tasks** (Feature 3 and 4) send the full pipeline data to the AI and need a larger context window — at least 16K tokens recommended.
 

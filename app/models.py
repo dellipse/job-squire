@@ -494,7 +494,6 @@ PROVIDER_DISPLAY_NAMES = {
     "openrouter":   "OpenRouter",
     "gemini":       "Google Gemini",
     "cerebras":     "Cerebras",
-    "github_models": "GitHub Models",
     "nous_portal":  "Nous Portal",
     "ollama":       "Ollama (local)",
     "litellm":      "LiteLLM (local proxy)",

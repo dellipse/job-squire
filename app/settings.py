@@ -337,7 +337,7 @@ def settings_ai_tasks():
 # --------------------------------------------------------------------------
 _VALID_PROVIDER_TYPES = {
     "anthropic", "gemini", "groq", "openrouter", "ollama", "mistral", "openai",
-    "cerebras", "github_models", "nous_portal", "litellm", "custom",
+    "cerebras", "nous_portal", "litellm", "custom",
 }
 
 
@@ -534,14 +534,13 @@ def ai_provider_test(pid):
     if not model:
         # Supply a known-cheap default per provider so the test call doesn't fail on a missing model
         _test_defaults = {
-            "gemini": "gemini-2.0-flash-lite",
-            "groq": "llama-3.1-8b-instant",
+            "gemini": "gemini-3.5-flash-lite",
+            "groq": "openai/gpt-oss-20b",
             "openrouter": "openrouter/free",
             "mistral": "mistral-small-latest",
             "openai": "gpt-4o-mini",
             "ollama": "llama3.2",
-            "cerebras": "llama-3.3-70b",
-            "github_models": "gpt-4o-mini",
+            "cerebras": "gpt-oss-120b",
             "nous_portal": "Hermes-3-Llama-3.1-70B",
             "litellm": "gpt-4o-mini",
         }

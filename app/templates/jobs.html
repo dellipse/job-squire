@@ -140,6 +140,7 @@
   </tbody>
 </table>
 </div>
+{% with sources = jobs|map(attribute="source")|list %}{% include "_source_credit.html" %}{% endwith %}
 
 <!-- Floating bulk-action bar (shown when ≥1 checkbox is checked) -->
 <div id="bulk-bar" class="bulk-bar" aria-live="polite">

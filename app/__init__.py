@@ -329,7 +329,7 @@ def _init_database(app, data_dir):
             _run_migrations()
             _seed_users(app)
             _seed_search_defaults()
-            _seed_default_providers()
+            _disable_retired_ai_providers()
             _seed_task_configs()
             _seed_anthropic_provider(app)
         finally:
@@ -670,20 +670,16 @@ def _seed_search_defaults():
     commit()
 
 
-def _seed_default_providers():
-    """Turn on one keyless job board by default so a new install's first search
-    isn't empty even before any credentials are configured.
+def _disable_retired_ai_providers():
+    """GitHub Models was retired on 2026-07-30; stop calling rows that still use it."""
+    from .models import AIProviderConfig
 
-    The Muse is used for this (not Jobicy) because Jobicy is remote-only
-    (REMOTE_ONLY_PROVIDERS) and would silently return nothing for anyone
-    searching on-site/hybrid roles. Only acts when no row exists yet for
-    "themuse", so it never overrides a user's own choice on an existing install.
-    """
-    from .models import ProviderCredential
-
-    if ProviderCredential.query.filter_by(provider="themuse").first():
+    rows = AIProviderConfig.query.filter_by(provider="github_models", enabled=True).all()
+    if not rows:
         return
-    db.session.add(ProviderCredential(provider="themuse", enabled=True))
+    for row in rows:
+        row.enabled = False
+    log.warning("startup: disabled %d GitHub Models provider(s), which GitHub has retired", len(rows))
     commit()
 
 

@@ -307,8 +307,8 @@ def _step_done(key: str, state: OnboardingState) -> bool:
     Requires BOTH conditions: the step's own page must have been visited at
     least once (state.visited), AND its underlying data/answer must satisfy
     the step's condition (_step_data_satisfied). Data alone isn't enough —
-    several steps ship with non-empty defaults (e.g. "themuse" job board is
-    enabled out of the box) that would otherwise mark a step "done" before
+    several steps ship with non-empty defaults (e.g. search
+    settings seeded with a default radius) that would otherwise mark a step "done" before
     the user ever saw the page. Visited alone isn't enough either — merely
     opening the page shouldn't complete a step whose settings were never
     actually filled in.

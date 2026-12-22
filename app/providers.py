@@ -51,8 +51,8 @@ RETRY_CODES = {429, 502, 504}
 # itself can't be called with it, so search_provider() checks against this set
 # before making a request rather than letting every run fail against Adzuna.
 ADZUNA_COUNTRIES = {
-    "at", "au", "br", "ca", "de", "fr", "gb", "in",
-    "it", "mx", "nl", "pl", "ru", "sg", "us", "za",
+    "at", "au", "be", "br", "ca", "ch", "de", "es", "fr", "gb",
+    "in", "it", "mx", "nl", "nz", "pl", "sg", "us", "za",
 }
 RETRIES = 3  # total attempts (was effectively 1 retry; now retries twice)
 BACKOFF = 2  # seconds, doubled each attempt (stays well under a minute)
@@ -99,7 +99,8 @@ PROVIDERS = {
     "themuse": {
         "label": "The Muse",
         "signup_url": "https://www.themuse.com/developers/api/v2",
-        "note": "Free, API key optional. Filters by location; titles matched on this end.",
+        "note": "Currently blocked: The Muse's bot protection rejects automated requests, "
+                "so this source may return nothing. Filters by location; titles matched on this end.",
         "fields": [
             {"name": "api_key", "label": "API Key", "secret": True, "required": False},
         ],
@@ -109,23 +110,15 @@ PROVIDERS = {
         "signup_url": "https://jobicy.com/",
         "note": "No API key required. Free public JSON API. "
                 "Limitation: remote jobs only — location and radius settings are ignored. "
-                "Best as a supplement for candidates open to remote work.",
+                "Best as a supplement for candidates open to remote work. New postings appear "
+                "a few hours late.",
         "fields": [],
-    },
-    "ziprecruiter": {
-        "label": "ZipRecruiter",
-        "signup_url": "https://www.ziprecruiter.com/partner",
-        "note": "Free partner API key required. Apply at ziprecruiter.com/partner. "
-                "Strong in employer-direct US postings.",
-        "fields": [
-            {"name": "api_key", "label": "API Key", "secret": True, "required": True},
-        ],
     },
     "googlejobs": {
         "label": "Google Jobs (SerpApi)",
         "signup_url": "https://serpapi.com/users/sign_up",
         "note": "Free tier: 250 searches/month. Register at serpapi.com. "
-                "Aggregates listings from Indeed, LinkedIn, ZipRecruiter, Workday, and hundreds "
+                "Aggregates listings from Indeed, LinkedIn, Workday, and hundreds "
                 "of other boards — broadest cross-board coverage available. "
                 "Each page of 10 results costs 1 credit (~3 credits per title per run). "
                 "Use the limits below to stay within your monthly quota.",
@@ -149,7 +142,8 @@ PROVIDERS = {
     "jooble": {
         "label": "Jooble",
         "signup_url": "https://jooble.org/api/about",
-        "note": "Free API key by email. Aggregates many boards. Keyword + location.",
+        "note": "Free API key by email, limited to 100 requests a day. US listings only with "
+                "a jooble.org key. Keyword + location.",
         "fields": [
             {"name": "key", "label": "API Key", "secret": True, "required": True},
         ],
@@ -215,6 +209,21 @@ def _iso_date(value):
 
 
 # --------------------------------------------------------------------------
+def _km(miles):
+    return round(float(miles) * 1.60934)
+
+
+# Jooble takes kilometres, and only these values.
+_JOOBLE_RADII_KM = (0, 4, 8, 16, 26, 40, 80)
+
+
+def _jooble_radius(miles):
+    """Smallest allowed radius covering `miles`, capped at the largest."""
+    # round() so 5 miles (8.05 km) maps to 8, not 16.
+    km = _km(miles)
+    return str(next((r for r in _JOOBLE_RADII_KM if r >= km), _JOOBLE_RADII_KM[-1]))
+
+
 def search_adzuna(creds, title, cfg):
     country = (cfg.get("country") or "us").lower()
     params = {
@@ -222,7 +231,7 @@ def search_adzuna(creds, title, cfg):
         "app_key": creds.get("app_key", ""),
         "what": title,
         "where": cfg["location"],
-        "distance": cfg["radius_miles"],
+        "distance": _km(cfg["radius_miles"]),  # Adzuna takes kilometres
         "results_per_page": cfg["results_per_query"],
         "max_days_old": cfg["max_age_days"],
         "content-type": "application/json",
@@ -250,7 +259,7 @@ def search_adzuna(creds, title, cfg):
 def search_jooble(creds, title, cfg):
     url = f"https://jooble.org/api/{creds.get('key', '')}"
     payload = {"keywords": title, "location": cfg["location"],
-               "radius": str(cfg["radius_miles"])}
+               "radius": _jooble_radius(cfg["radius_miles"])}
     r = _request("POST", url, json=payload)
     out = []
     for j in r.json().get("jobs", []):
@@ -432,48 +441,33 @@ def search_googlejobs(creds, title, cfg):
     return out
 
 
-def search_ziprecruiter(creds, title, cfg):
-    """Search ZipRecruiter via the free partner API (API key required)."""
-    params = {
-        "search": title,
-        "location": cfg["location"],
-        "radius_miles": cfg["radius_miles"],
-        "days_ago": min(cfg.get("max_age_days", 14), 30),
-        "jobs_per_page": min(cfg.get("results_per_query", 25), 100),
-        "api_key": creds.get("api_key", ""),
-    }
-    r = _request("GET", "https://api.ziprecruiter.com/jobs/v1", params=params)
-    out = []
-    for j in r.json().get("jobs", []):
-        hiring = j.get("hiring_company") or {}
-        company = hiring.get("name", "") if isinstance(hiring, dict) else ""
-        out.append({
-            "external_id": str(j.get("id", "")),
-            "source": "ziprecruiter",
-            "title": j.get("name", ""),
-            "company": company or "(see posting)",
-            "location": j.get("location", ""),
-            "url": j.get("url", ""),
-            "salary": _fmt_money(j.get("salary_min"), j.get("salary_max")),
-            "description": _clean(j.get("snippet", "")),
-            "date_posted": _iso_date(j.get("posted_time", "")),
-        })
-    return out
+def _jobicy_salary(job):
+    """Format Jobicy's salary fields, keeping non-USD and non-yearly pay honest."""
+    text = _fmt_money(job.get("salaryMin"), job.get("salaryMax"))
+    if not text:
+        return ""
+    currency = (job.get("salaryCurrency") or "USD").upper()
+    if currency != "USD":
+        text = f"{currency} {text.replace('$', '')}"
+    period = (job.get("salaryPeriod") or "yearly").lower()
+    if period != "yearly":
+        text = f"{text} ({period})"
+    return text
 
 
 def search_jobicy(creds, title, cfg):
     """Search Jobicy via the free public JSON API (no API key required).
 
     Jobicy is remote-only: location and radius from cfg are not used.
-    Results are capped at 50 per call; the API enforces a 6-hour delay on new
-    postings (intentional — Jobicy wants to remain the original source).
+    Results are capped at 100 per call; the API delays new postings by a few
+    hours (intentional — Jobicy wants to remain the original source).
     """
     params = {
-        "count": min(cfg.get("results_per_query", 50), 50),
+        "count": min(cfg.get("results_per_query", 50), 100),
         "geo": "usa",
         "tag": title,
     }
-    r = _request("GET", "https://jobicy.com/api/v2/remote-jobs", params=params)
+    r = _request("GET", "https://jobicy.com/api/jobs", params=params)
     out = []
     for j in r.json().get("jobs", []):
         out.append({
@@ -483,9 +477,7 @@ def search_jobicy(creds, title, cfg):
             "company": j.get("companyName", "") or "(see posting)",
             "location": "Remote",
             "url": j.get("url", ""),
-            "salary": j.get("annualSalaryMin") and _fmt_money(
-                j.get("annualSalaryMin"), j.get("annualSalaryMax")
-            ) or "",
+            "salary": _jobicy_salary(j),
             "description": _clean(j.get("jobExcerpt", "")),
             "date_posted": _iso_date(j.get("pubDate", "")),
         })
@@ -527,7 +519,6 @@ def search_provider(provider, creds, titles, cfg):
             "adzuna": search_adzuna,
             "jooble": search_jooble,
             "usajobs": search_usajobs,
-            "ziprecruiter": search_ziprecruiter,
             "googlejobs": search_googlejobs,
             "jobicy": search_jobicy,
         }.get(provider)
@@ -548,7 +539,8 @@ def search_provider(provider, creds, titles, cfg):
         if code == 401:
             hint = " (auth rejected: check the API key and, for USAJOBS, that the registered email is set)"
         elif code in (403,):
-            keyless = not PROVIDERS.get(provider, {}).get("fields")
+            keyless = not any(creds.get(f["name"]) for f in
+                              PROVIDERS.get(provider, {}).get("fields", []) if f.get("secret"))
             if keyless:
                 hint = " (forbidden: provider is blocking automated requests — bot protection or rate limit)"
             else:

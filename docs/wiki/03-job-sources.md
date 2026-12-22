@@ -19,35 +19,28 @@ To run a manual Indeed search, open Claude and say something like:
 
 > Search Indeed for [job title] jobs near [city, ST] within [X] miles, using my job-squire connector's get_search_targets for my exact criteria. Push any new matches with add_jobs.
 
-The **Search jobs in Claude** button on **Settings → Search** generates a ready-to-use prompt that includes Indeed alongside ZipRecruiter and Google Jobs.
+The **Search jobs in Claude** button on **Settings → Search** generates a ready-to-use prompt that includes Indeed alongside ZipRecruiter and Google Jobs (using Claude's own connectors).
 
 Indeed is not available in the automated scheduler (Settings → Sources) — it runs through Claude only.
 
 ---
 
-## The Muse (no API key required)
+## The Muse (currently blocked)
 
-Good for operations and company-side roles. Works without a key, but an optional key raises rate limits. Enabled by default on a new install.
+The Muse's bot protection currently rejects automated requests, so this source may return nothing. It is off by default on a new install. It works without a key; a key is optional.
 
 1. On the Sources tab, find **The Muse**.
 2. Optional: get a key at https://www.themuse.com/developers/api/v2 and paste it into the field.
-3. Tick **Use this source** and click Save.
+3. Tick **Use this source** and click Save, then use **Test connection** to see whether it responds.
 
 ## Jobicy (no API key required)
 
 Jobicy uses a free public JSON API. No sign-up needed.
 
-**Important limitation: Jobicy is remote-only.** Your location and radius settings have no effect — every result will show "Remote" as the location. Enable this source only if the candidate is open to remote work. It complements the other sources well for that segment.
+**Important limitation: Jobicy is remote-only.** Your location and radius settings have no effect — every result will show "Remote" as the location. New postings appear a few hours after they go live, and Jobicy asks to be credited with a link. Enable this source only if the candidate is open to remote work. It complements the other sources well for that segment.
 
 1. On the Sources tab, find **Jobicy**.
 2. Tick **Use this source** and click Save.
-
-## ZipRecruiter (free partner key)
-
-ZipRecruiter requires a free partner API key.
-
-1. Go to https://www.ziprecruiter.com/partner and apply for a partner key (free, approved quickly).
-2. Paste the key into the **API Key** field, tick **Use this source**, and click Save.
 
 ## Google Jobs via SerpApi (free tier — broadest coverage)
 
@@ -66,7 +59,7 @@ SerpApi's Google Jobs engine aggregates postings from Indeed, LinkedIn, ZipRecru
 
 ## Adzuna
 
-Adzuna is a broad aggregator with good national coverage.
+Adzuna is a broad aggregator with good national coverage. Its API terms require a visible "Jobs by Adzuna" credit, which Job Squire shows beside Adzuna listings, and place limits on showing listings behind a login; read [the terms](https://developer.adzuna.com/docs/terms_of_service) before relying on it.
 
 1. Go to https://developer.adzuna.com/ and sign up (free).
 2. Create an application — they give you an **App ID** and an **App Key**.
@@ -74,7 +67,7 @@ Adzuna is a broad aggregator with good national coverage.
 
 ## Jooble
 
-Jooble aggregates from many boards.
+Jooble aggregates from many boards. A free key allows 100 requests a day, and a jooble.org key covers US listings only. Jooble searches in kilometres at fixed distances (up to 80), so your radius is rounded up to the next one.
 
 1. Go to https://jooble.org/api/about and request an API key (they email you one for free).
 2. Paste it into the **API Key** field, tick **Use this source**, and click Save.
@@ -86,7 +79,7 @@ Jooble aggregates from many boards.
 
 ---
 
-> LinkedIn and Monster block automated tools and are not available as sources. Indeed is not available in the automated scheduler but is accessible through its published Claude connector (see the Indeed section above). Google Jobs (via SerpApi) also provides indirect coverage of Indeed and LinkedIn through Google's aggregated job index. The seven automated sources plus Indeed via Claude give broad US coverage across all roles and experience levels. No automated feed catches every posting, so it is still worth browsing those sites directly from time to time. Add jobs you find manually with **+ Add job**, or use the [bookmarklet](08-bookmarklet.md) to capture them in one click.
+> LinkedIn and Monster block automated tools and are not available as sources. Indeed is not available in the automated scheduler but is accessible through its published Claude connector (see the Indeed section above). Google Jobs (via SerpApi) also provides indirect coverage of Indeed and LinkedIn through Google's aggregated job index. The six automated sources plus Indeed via Claude give broad US coverage across all roles and experience levels. No automated feed catches every posting, so it is still worth browsing those sites directly from time to time. Add jobs you find manually with **+ Add job**, or use the [bookmarklet](08-bookmarklet.md) to capture them in one click.
 
 ---
 
@@ -100,7 +93,7 @@ Several well-known regional job boards exist for major US metros but cannot be i
 
 **State workforce boards** (CalJOBS, MassHire, Illinois workNet, etc.) are consumer portals with no standardized API. USAJOBS already covers federal roles. State boards are best accessed directly or through a career center.
 
-For private-sector coverage in Chicago, New York, Boston, Los Angeles, and other major metros, the national sources — especially Google Jobs (SerpApi), ZipRecruiter, Adzuna, and Jooble — already surface regional postings well via the location and radius settings in **Settings → Search**.
+For private-sector coverage in Chicago, New York, Boston, Los Angeles, and other major metros, the national sources — especially Google Jobs (SerpApi), Adzuna, and Jooble — already surface regional postings well via the location and radius settings in **Settings → Search**.
 
 ---
 

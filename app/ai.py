@@ -50,7 +50,6 @@ _PROVIDER_URLS = {
     "openrouter":    "https://openrouter.ai/api/v1",
     "gemini":        "https://generativelanguage.googleapis.com/v1beta/openai",
     "cerebras":      "https://api.cerebras.ai/v1",
-    "github_models": "https://models.github.ai/inference",
     "nous_portal":   "https://inference-api.nousresearch.com/v1",
     "ollama":        "http://localhost:11434/v1",
     "litellm":       "http://localhost:4000/v1",   # default LiteLLM port; user may override
@@ -170,7 +169,6 @@ _PROVIDER_LABELS = {
     "openrouter":    "OpenRouter",
     "gemini":        "Gemini",
     "cerebras":      "Cerebras",
-    "github_models": "GitHub Models",
     "nous_portal":   "Nous Portal",
     "ollama":        "Ollama",
     "litellm":       "LiteLLM",
@@ -2151,7 +2149,7 @@ def _build_kit_markdown(title: str, company: str, location: str = "",
 
     Calls the configured AI provider chain (call_with_fallback — Anthropic or any
     OpenAI-compatible provider, including free-tier ones like Ollama, Groq,
-    Gemini, OpenRouter, GitHub Models, Cerebras, Mistral).
+    Gemini, OpenRouter, Cerebras, Mistral).
 
     research_notes, if given (see websearch.py), is a best-effort web research
     summary (company background + salary benchmarks) folded into the prompt so

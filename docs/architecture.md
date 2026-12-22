@@ -128,7 +128,7 @@ relationship history is preserved.
 
 The Job Squire can acquire jobs two ways, both deduplicated through the same `ingest_jobs()` path:
 
-- **In-app search (Model B):** the worker calls job-board APIs (The Muse, Jobicy, ZipRecruiter,
+- **In-app search (Model B):** the worker calls job-board APIs (The Muse, Jobicy, 
   Google Jobs via SerpApi, Adzuna, Jooble, USAJOBS) using keys stored on the Settings page
   (Sources tab), on a schedule. The Muse and Jobicy require no key. Calls are throttled between titles,
   retried with backoff on transient errors, and a provider that returns a 503 outage is put in a

@@ -64,6 +64,7 @@
       <dt>Contact</dt><dd>{{ job.contact_name or '—' }}{% if job.contact_email %} · {{ job.contact_email }}{% endif %}</dd>
       <dt>Posting</dt><dd>{% if job.url %}<a href="{{ job.url }}" target="_blank" rel="noopener noreferrer">View posting ↗</a>{% else %}—{% endif %}</dd>
     </dl>
+    {% with sources = [job.source] %}{% include "_source_credit.html" %}{% endwith %}
     {% if job.notes %}
     <details class="notes-details">
       <summary>Notes</summary>

@@ -34,7 +34,7 @@ Google AI Studio offers a generous free tier with a large context window — wel
 
 **About model names:** Google updates Gemini model names frequently. The model names shown in Job Squire's interface are examples — check [aistudio.google.com/models](https://aistudio.google.com/models) for the current list when you set this up. Gemini Flash models are a good starting point for both analysis and triage tasks.
 
-**Rate limits:** The free tier allows 15 requests per minute and 1 million tokens per day. For a typical active job search, you will not hit these limits.
+**Rate limits:** The free tier covers Flash and Flash-Lite models. Google changes the limits and publishes your current ones in AI Studio.
 
 **Privacy:** Google does not use API data for model training by default. Your data is processed on Google's servers. See [Google AI Studio terms](https://ai.google.dev/gemini-api/terms) for current policy.
 
@@ -106,7 +106,7 @@ Open **Settings → AI** and click **+ Add provider** in the AI Providers card.
 | Base URL | Leave blank for cloud providers. Required for Ollama, LiteLLM, or custom deployments. |
 | Analysis model | Model used for weekly review, rejection alerts, and the manual Analyze button. |
 | Triage model | Optional override for job scoring and follow-up drafts. Leave blank to use the analysis model. |
-| Use for analysis tasks | Uncheck for providers with small context windows (e.g. Cerebras free tier). |
+| Use for analysis tasks | Uncheck for providers with small context windows (e.g. some Cerebras models). |
 | Use for triage tasks | Uncheck if you want to reserve this provider for analysis only. |
 | Thinking mode | Anthropic only. Disabled, low, medium, or high. Higher levels improve quality and add cost. |
 
@@ -122,7 +122,7 @@ Each provider can have two models configured, one for each task type.
 
 If no triage model is set on a provider, the analysis model is used for both task types.
 
-**Context window note:** Job Squire's full weekly review can reach 30,000 to 50,000 tokens, depending on how many jobs are in your pipeline. Providers with context windows smaller than 16K tokens (such as the Cerebras free tier) should have "Use for analysis tasks" unchecked.
+**Context window note:** Job Squire's full weekly review can reach 30,000 to 50,000 tokens, depending on how many jobs are in your pipeline. Providers with context windows smaller than 16K tokens (such as some Cerebras models) should have "Use for analysis tasks" unchecked.
 
 ---
 
@@ -167,7 +167,7 @@ If no model is set, the test uses a known-cheap default for that provider type.
 
 **Ollama not reachable** — confirm Ollama is running (`ollama serve`). In Docker, use `http://host.docker.internal:11434/v1` instead of `localhost`.
 
-**Cerebras context limit** — the Cerebras free tier caps context at around 8K tokens. Sufficient for scoring individual jobs, but not for full pipeline analysis. Uncheck "Use for analysis tasks" on this provider.
+**Cerebras** — there is no permanent free tier: new accounts get a $5 trial for 30 days and need a payment method. If a model's context window is small, still sufficient for scoring individual jobs, but not for full pipeline analysis; uncheck "Use for analysis tasks" on this provider.
 
 **Custom provider not working** — the endpoint must implement the OpenAI chat completions spec (`POST /chat/completions` with a `messages` array). Do not include `/chat/completions` in the base URL; Job Squire appends it.
 
