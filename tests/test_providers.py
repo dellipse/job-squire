@@ -112,6 +112,29 @@ PROVIDER_CASES = {
         {"external_id": "g-42", "source": "googlejobs", "title": "DevOps Engineer",
          "company": "Goog Aggregate", "url": "https://apply.example/42"},
     ),
+    "himalayas": (
+        {},
+        FakeResp(json_data={"jobs": [{
+            "guid": "https://himalayas.app/j/1", "title": "Engineer", "companyName": "Hima Co",
+            "applicationLink": "https://himalayas.app/apply/1", "minSalary": 30, "maxSalary": 40,
+            "salaryPeriod": "hourly", "currency": None, "locationRestrictions": ["United States"],
+            "description": "<p>Work</p>", "pubDate": None,
+        }]}),
+        {"external_id": "https://himalayas.app/j/1", "source": "himalayas",
+         "company": "Hima Co", "url": "https://himalayas.app/apply/1",
+         "location": "Remote (United States)", "salary": "$30 - $40 (hourly)"},
+    ),
+    "jsearch": (
+        {"api_key": "k"},
+        FakeResp(json_data={"data": {"jobs": [{
+            "job_id": "js-1", "job_title": "Engineer", "employer_name": "JS Co",
+            "job_city": "Las Vegas", "job_state": "NV", "job_apply_link": "https://js.example/1",
+            "job_min_salary": 80000, "job_max_salary": 90000, "job_salary_period": "YEAR",
+            "job_posted_at_datetime_utc": "2026-06-04T00:00:00.000Z",
+        }]}}),
+        {"external_id": "js-1", "source": "jsearch", "company": "JS Co",
+         "location": "Las Vegas, NV", "salary": "$80,000 - $90,000", "date_posted": "2026-06-04"},
+    ),
     "jobicy": (
         {},
         FakeResp(json_data={"jobs": [{
@@ -581,3 +604,12 @@ def test_adzuna_distance_is_sent_in_km(monkeypatch):
 ])
 def test_jobicy_salary_formatting(job, expected):
     assert providers._jobicy_salary(job) == expected
+
+
+def test_himalayas_skips_old_and_expired(monkeypatch):
+    now = int(__import__("time").time())
+    jobs = [{"guid": g, "title": "t", "companyName": "c", "pubDate": p, "expiryDate": e}
+            for g, p, e in (("new", now, now + 999), ("old", now - 90 * 86400, None),
+                            ("expired", now, now - 10))]
+    _patch_request(monkeypatch, FakeResp(json_data={"jobs": jobs}))
+    assert [j["external_id"] for j in providers.search_himalayas({}, "t", CFG)] == ["new"]

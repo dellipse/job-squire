@@ -335,7 +335,8 @@ def _run_search_locked(trigger="manual"):
             creds = _decrypt_creds(secret_key, pc.secret_blob)
 
             # Per-provider daily run limit (optional; stored in provider creds).
-            max_runs = int(creds.get("max_runs_per_day") or 0)
+            max_runs = int(creds.get("max_runs_per_day")
+                           or PROVIDERS[pc.provider].get("default_max_runs") or 0)
             if max_runs > 0:
                 runs_today = _provider_runs_today(daily_runs, pc.provider)
                 if runs_today >= max_runs:

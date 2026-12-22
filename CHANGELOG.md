@@ -12,6 +12,8 @@ footer) and the `job-squire-cli` package as `<VERSION>+<build-sha>` (PEP 440). S
 
 ### Added
 
+- Two job sources: **Himalayas** (remote jobs, no key) and **JSearch** (keyword and location
+  search; free tier of 200 requests a month, run once a day by default).
 - **Set up daily search in Claude** on Settings → Search: creates a Claude scheduled task that
   searches Indeed and ZipRecruiter and saves new postings through the MCP connector.
 - **Connect with OpenRouter** on the AI Providers card: sign in and approve, and the API key is

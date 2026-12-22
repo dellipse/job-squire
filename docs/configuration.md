@@ -174,6 +174,8 @@ source" to enable. Providers and their fields:
 |---|---|---|
 | The Muse | API Key (optional) | https://www.themuse.com/developers/api/v2 |
 | Jobicy | No key required | https://jobicy.com/ |
+| Himalayas | API Key (optional) | https://himalayas.app/api |
+| JSearch | API Key; Max runs/day; Max titles/run | https://app.openwebninja.com/signup |
 | Google Jobs (SerpApi) | API Key; Max runs/day; Max titles/run | https://serpapi.com/users/sign_up |
 | Adzuna | App ID, App Key | https://developer.adzuna.com/ |
 | Jooble | API Key | https://jooble.org/api/about |
