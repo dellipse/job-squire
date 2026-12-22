@@ -62,6 +62,17 @@ Keyword and location search across many boards. The free tier allows **200 reque
 
 Each title costs one request per run. Job Squire runs it once a day unless you raise **Max runs/day**.
 
+## Company watchlist
+
+**Settings → Sources → Company watchlist** follows particular employers, with a built-in list of airlines and aviation companies.
+
+- Employers marked **automatic** are read from their own careers systems on each search run: Southwest, Allegiant, United, JetBlue, Breeze, Piedmont, NetJets, Flexjet, Atlas Air, UPS, GE Aerospace and RTX (Collins).
+- The others, including Delta and American, block or don't support automated access. Use their careers link, or the daily Claude search, which is told to look for them.
+- Add your own by name and careers page. Greenhouse, Lever, Ashby and Workday pages are searched automatically.
+- **Keywords** choose which titles to keep; blank uses your search titles. **Places** narrow by city or state; blank means anywhere.
+
+Up to 25 new postings per employer are saved on each run. A title already saved for an employer is not saved again for another base.
+
 ## Google Jobs via SerpApi (free tier — broadest coverage)
 
 SerpApi's Google Jobs engine aggregates postings from Indeed, LinkedIn, ZipRecruiter, Workday, Greenhouse, and hundreds of other boards in a single call, making it the highest-coverage single source available. The free tier includes **250 searches per month**.

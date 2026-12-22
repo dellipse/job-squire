@@ -334,6 +334,8 @@ class SearchConfig(db.Model):
     country = db.Column(db.String(2), default="US")
     # Include remote-only job boards (Jobicy) and remote listings in searches.
     include_remote = db.Column(db.Boolean, default=True)
+    # Company watchlist choices, as JSON. See app/watchlist.py.
+    watchlist = db.Column(db.Text, default="")
     radius_miles = db.Column(db.Integer, default=40)
     min_salary = db.Column(db.Integer, nullable=True)
     max_age_days = db.Column(db.Integer, default=14)

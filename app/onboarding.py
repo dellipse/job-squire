@@ -497,6 +497,8 @@ def step(step):
         creds = {pc.provider: pc for pc in ProviderCredential.query.all()}
         keyless, keyed = [], []
         for name, meta in PROVIDERS.items():
+            if name == "watchlist":
+                continue
             entry = {"name": name, "meta": meta,
                      "enabled": bool(creds.get(name) and creds[name].enabled),
                      "remote_only": name in REMOTE_ONLY_PROVIDERS,

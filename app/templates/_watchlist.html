@@ -1,0 +1,37 @@
+{# Choose employers to watch. See app/watchlist.py. #}
+<section class="card" id="watchlist">
+  <h2>Company watchlist</h2>
+  <p class="muted small">Ticked employers marked <span class="chip chip-sm on">automatic</span> are searched on the
+    schedule. The rest block or don't support automated access: use their careers link, and the
+    <strong>Set up daily search in Claude</strong> button on the Search tab also looks for them.</p>
+  <form method="post" action="{{ url_for('settings.settings_watchlist') }}" class="form">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    {% for group, items in watch_catalog|groupby('group') %}
+    <h3>{{ group }}</h3>
+    <div class="form-grid">
+      {% for c in items %}
+      <div class="field">
+        <label><input type="checkbox" name="company" value="{{ c.key }}" {% if c.key in watch.selected %}checked{% endif %}> {{ c.name }}</label>
+        <span class="muted small">{% if c.adapter %}<span class="chip chip-sm on">automatic</span> {% endif %}<a href="{{ c.careers_url }}" target="_blank" rel="noopener noreferrer">careers ↗</a>{% if c.note %} · {{ c.note }}{% endif %}</span>
+      </div>
+      {% endfor %}
+    </div>
+    {% endfor %}
+    <h3>Your own</h3>
+    <div class="form-grid">
+      {% for c in watch.custom %}
+      <div class="field"><label><input type="checkbox" name="custom" value="{{ c.name }}" checked> {{ c.name }}</label>
+        <span class="muted small"><a href="{{ c.url }}" target="_blank" rel="noopener noreferrer">careers ↗</a> · untick to remove</span></div>
+      {% endfor %}
+      <div class="field"><label>Add a company</label><input type="text" name="new_name" placeholder="Company name"></div>
+      <div class="field"><label>Its careers page</label><input type="text" name="new_url" placeholder="https://jobs.lever.co/…">
+        <span class="muted small">Greenhouse, Lever, Ashby and Workday addresses are searched automatically.</span></div>
+      <div class="field field-wide"><label>Job title keywords, one per line</label>
+        <textarea name="keywords" rows="4" placeholder="Blank uses your search titles">{{ watch.keywords }}</textarea>
+        <span class="muted small">A job matches when its title has every word of a line, such as "flight attendant".</span></div>
+      <div class="field field-wide"><label>Only these places, one per line</label>
+        <textarea name="locations" rows="3" placeholder="Blank means anywhere, e.g. NV or Las Vegas">{{ watch.locations }}</textarea></div>
+    </div>
+    <div class="actions"><button class="btn btn-primary" type="submit">Save watchlist</button></div>
+  </form>
+</section>

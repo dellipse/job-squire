@@ -93,7 +93,8 @@
         <div class="provider-head">
           <strong>{{ p.label }}</strong>
           {% if p.enabled %}<span class="chip on">enabled</span>{% else %}<span class="chip">off</span>{% endif %}
-          {% if p.fields %}
+          {% if not p.signup_url %}
+          {% elif p.fields %}
           <a class="muted small" href="{{ p.signup_url }}" target="_blank" rel="noopener noreferrer">get a key ↗</a>
           {% else %}
           <a class="muted small" href="{{ p.signup_url }}" target="_blank" rel="noopener noreferrer">visit site ↗</a>
@@ -147,6 +148,7 @@
       single source here. The Muse and Jobicy need no key. Together with Adzuna, Jooble, and USAJOBS, these sources give broad US
       coverage across all roles and experience levels.</p>
   </section>
+  {% include "_watchlist.html" %}
 </div>
 
 {# ── Email ───────────────────────────────────────────────── #}

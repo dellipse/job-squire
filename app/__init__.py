@@ -340,6 +340,7 @@ def _run_migrations():
     """Apply additive schema changes that create_all() won't handle on existing DBs."""
     migrations = [
         "ALTER TABLE smtp_config ADD COLUMN admin_email VARCHAR(160) DEFAULT ''",
+        "ALTER TABLE search_config ADD COLUMN watchlist TEXT DEFAULT ''",
         "ALTER TABLE ai_config ADD COLUMN connector_name VARCHAR(120) DEFAULT 'job-squire'",
         "ALTER TABLE ai_config ADD COLUMN thinking_mode VARCHAR(20) DEFAULT 'disabled'",
         "ALTER TABLE jobs ADD COLUMN kit_output TEXT DEFAULT ''",

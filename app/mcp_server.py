@@ -438,14 +438,22 @@ def add_jobs(jobs: list) -> dict:
 
 @_ptool()
 def get_search_targets() -> dict:
-    """Return the user's target job titles and location, so Claude knows what to search for."""
+    """Return the user's target job titles and location, so Claude knows what to search for.
+
+    `employers` lists companies the user is watching; also look for openings at each,
+    matching `employer_keywords` (their search titles when that is empty).
+    """
+    from . import watchlist
     from .models import SearchConfig
     with flask_app.app_context():
         cfg = db.session.get(SearchConfig, 1)
         if not cfg:
             return {"titles": [], "location": ""}
+        watch = watchlist.load_settings(cfg.watchlist)
         return {"titles": cfg.title_list, "location": cfg.location,
-                "radius_miles": cfg.radius_miles, "min_salary": cfg.min_salary}
+                "radius_miles": cfg.radius_miles, "min_salary": cfg.min_salary,
+                "employers": [c["name"] for c in watchlist.companies(watch)],
+                "employer_keywords": watchlist.lines(watch["keywords"])}
 
 
 @_ptool()
