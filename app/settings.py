@@ -51,7 +51,7 @@ from flask_login import current_user, login_required
 from sqlalchemy import text
 from werkzeug.utils import secure_filename
 
-from . import ai, openrouter_oauth, privacy
+from . import ai, openrouter_oauth, privacy, watchlist
 from .backup import build_backup_archive
 from .crypto import decrypt, dump_encrypted_json, encrypt, load_encrypted_json
 from .db_utils import commit
@@ -825,6 +825,7 @@ def settings():
 
     return render_template(
         "settings.html", cfg=cfg, smtp=smtp, providers=providers, runs=runs,
+        watch=watchlist.load_settings(cfg.watchlist), watch_catalog=watchlist.CATALOG,
         schedule_connector=cname, search_prompt=connector_search_prompt(cname),
         schedule_prompt=schedule_search_prompt(cname),
         worker_stale=worker_health["stale"], worker_last_seen=worker_health["last_seen"],
@@ -941,6 +942,8 @@ def settings_providers_keyless_save():
     checked = set(request.form.getlist("provider"))
     changed = []
     for name, meta in PROVIDERS.items():
+        if name == "watchlist":
+            continue  # switched on by choosing companies on Settings | Sources
         if any(f.get("required") for f in meta["fields"]):
             continue  # needs a key — managed individually on Settings | Sources
         pc = ProviderCredential.query.filter_by(provider=name).first()
@@ -954,6 +957,46 @@ def settings_providers_keyless_save():
     commit()
     flash(f"Job boards updated: {', '.join(changed)}." if changed else "No changes to job boards.", "success")
     return redirect(_safe_next(url_for("settings.settings")))
+
+
+@settings_bp.route("/settings/watchlist", methods=["POST"])
+@login_required
+@admin_required
+def settings_watchlist():
+    back = url_for("settings.settings") + "#tab-sources"
+    cfg = _singleton(SearchConfig)
+    old = watchlist.load_settings(cfg.watchlist)
+    keep = set(request.form.getlist("custom"))
+    custom = [c for c in old["custom"] if c["name"] in keep]
+    name = request.form.get("new_name", "").strip()[:80]
+    url = request.form.get("new_url", "").strip()[:500]
+    if name or url:
+        entry = watchlist.company_from_url(name, url) if name and url else None
+        if not entry:
+            flash("To add a company, give both its name and an http(s) careers page address.",
+                  "danger")
+            return redirect(back)
+        custom = [c for c in custom if c["name"].lower() != name.lower()]
+        custom.append({"name": name, "url": url})
+        if not entry["adapter"]:
+            flash(f"{name} added. Its careers page can't be read automatically, so only "
+                  "Claude searches will look for it.", "warning")
+    cfg.watchlist = json.dumps({
+        "selected": request.form.getlist("company"),
+        "custom": custom,
+        "keywords": request.form.get("keywords", "").strip(),
+        "locations": request.form.get("locations", "").strip(),
+    })
+    # The watchlist runs exactly when there is something it can read.
+    pc = ProviderCredential.query.filter_by(provider="watchlist").first()
+    if not pc:
+        pc = ProviderCredential(provider="watchlist")
+        db.session.add(pc)
+    pc.enabled = any(c["adapter"] for c in
+                     watchlist.companies(watchlist.load_settings(cfg.watchlist)))
+    commit()
+    flash("Company watchlist saved.", "success")
+    return redirect(back)
 
 
 @settings_bp.route("/settings/provider/<provider>", methods=["POST"])
@@ -1098,7 +1141,8 @@ def settings_provider_pull(provider):
             try:
                 status.log(f"INFO Pulling {label}…")
                 results, err = search_provider(provider, creds, titles, cfg)
-                if err:
+                # A source can fail partly (one watched employer) and still return jobs.
+                if err and not results:
                     db_run.finished_at = datetime.now(timezone.utc)
                     db_run.status = "error"
                     db_run.detail = err[:1000]
@@ -1118,6 +1162,9 @@ def settings_provider_pull(provider):
                 db_run.created = len(created)
                 db_run.skipped = skipped
                 db_run.status = "ok"
+                if err:
+                    db_run.detail = err[:1000]
+                    status.log(f"WARNING {err}")
                 commit()
                 status.done({
                     "provider": provider, "label": label,

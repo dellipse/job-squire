@@ -38,6 +38,8 @@ from datetime import datetime, timedelta, timezone
 
 import requests
 
+from . import watchlist
+
 TIMEOUT = 20
 # 503 is intentionally excluded: Adzuna's 503 is a CDN-level outage that lasts
 # minutes, not milliseconds. Fast-failing lets search.py put the provider in
@@ -138,6 +140,13 @@ PROVIDERS = {
             {"name": "max_titles_per_run", "label": "Max titles/run",
              "secret": False, "required": False, "input_type": "number", "placeholder": ""},
         ],
+    },
+    "watchlist": {
+        "label": "Company watchlist",
+        "signup_url": "",
+        "note": "Openings from the employers ticked under Company watchlist below, read from "
+                "their own careers systems.",
+        "fields": [],
     },
     "googlejobs": {
         "label": "Google Jobs (SerpApi)",
@@ -595,6 +604,14 @@ def search_jsearch(creds, title, cfg):
     return out
 
 
+def _watchlist_settings():
+    from .extensions import db
+    from .models import SearchConfig
+
+    row = db.session.get(SearchConfig, 1)
+    return watchlist.load_settings(row.watchlist if row else "")
+
+
 def _missing_required(provider, creds):
     """Return a list of required credential field labels that are blank.
 
@@ -624,6 +641,8 @@ def search_provider(provider, creds, titles, cfg):
                 return [], (f"adzuna: country '{country.upper()}' is not one of the "
                             f"countries Adzuna's API supports ({supported}). Disable "
                             "Adzuna or change the Country in Search Settings.")
+        if provider == "watchlist":
+            return watchlist.search(titles, _watchlist_settings())
         if provider == "themuse":
             return search_themuse(creds, titles, cfg), None
         fn = {

@@ -12,6 +12,9 @@ footer) and the `job-squire-cli` package as `<VERSION>+<build-sha>` (PEP 440). S
 
 ### Added
 
+- **Company watchlist** on Settings → Sources: follow airlines, aviation companies and any
+  Greenhouse, Lever, Ashby or Workday careers page. Employers that block automated access are
+  listed with a link and included in Claude searches instead.
 - Two job sources: **Himalayas** (remote jobs, no key) and **JSearch** (keyword and location
   search; free tier of 200 requests a month, run once a day by default).
 - **Set up daily search in Claude** on Settings → Search: creates a Claude scheduled task that
