@@ -46,6 +46,22 @@ Jobicy uses a free public JSON API. No sign-up needed.
 1. On the Sources tab, find **Jobicy**.
 2. Tick **Use this source** and click Save.
 
+## Himalayas (no API key required)
+
+Remote jobs in many professions. **Your location and radius have no effect.** A free key from https://himalayas.app/api raises the rate limit but is not needed. Himalayas requires visible credit, which Job Squire shows beside its listings, and does not allow passing listings on to other job boards.
+
+1. On the Sources tab, find **Himalayas**.
+2. Tick **Use this source** and click Save.
+
+## JSearch (free tier)
+
+Keyword and location search across many boards. The free tier allows **200 requests a month** and needs no card.
+
+1. Sign up at https://app.openwebninja.com/signup and subscribe to the free JSearch plan.
+2. Paste the key into the **API Key** field, tick **Use this source**, and click Save.
+
+Each title costs one request per run. Job Squire runs it once a day unless you raise **Max runs/day**.
+
 ## Google Jobs via SerpApi (free tier — broadest coverage)
 
 SerpApi's Google Jobs engine aggregates postings from Indeed, LinkedIn, ZipRecruiter, Workday, Greenhouse, and hundreds of other boards in a single call, making it the highest-coverage single source available. The free tier includes **250 searches per month**.
@@ -83,7 +99,7 @@ Jooble aggregates from many boards. A free key allows 100 requests a day, and a 
 
 ---
 
-> LinkedIn and Monster block automated tools and are not available as sources. Indeed is not available in the automated scheduler but is accessible through its published Claude connector (see the Indeed section above). Google Jobs (via SerpApi) also provides indirect coverage of Indeed and LinkedIn through Google's aggregated job index. The six automated sources plus Indeed via Claude give broad US coverage across all roles and experience levels. No automated feed catches every posting, so it is still worth browsing those sites directly from time to time. Add jobs you find manually with **+ Add job**, or use the [bookmarklet](08-bookmarklet.md) to capture them in one click.
+> LinkedIn and Monster block automated tools and are not available as sources. Indeed is not available in the automated scheduler but is accessible through its published Claude connector (see the Indeed section above). Google Jobs (via SerpApi) also provides indirect coverage of Indeed and LinkedIn through Google's aggregated job index. The eight automated sources plus Indeed via Claude give broad US coverage across all roles and experience levels. No automated feed catches every posting, so it is still worth browsing those sites directly from time to time. Add jobs you find manually with **+ Add job**, or use the [bookmarklet](08-bookmarklet.md) to capture them in one click.
 
 ---
 

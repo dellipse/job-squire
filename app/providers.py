@@ -34,7 +34,7 @@ import os
 import random
 import re
 import time
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 
 import requests
 
@@ -90,7 +90,7 @@ def _request(method, url, **kwargs):
 
 # Boards that return remote-only listings and ignore location/radius entirely.
 # Skipped by search runs when SearchConfig.include_remote is off.
-REMOTE_ONLY_PROVIDERS = {"jobicy"}
+REMOTE_ONLY_PROVIDERS = {"jobicy", "himalayas"}
 
 # UI metadata: what each provider needs and where to sign up.
 # The Muse and Jobicy are listed first since neither requires an API key —
@@ -113,6 +113,31 @@ PROVIDERS = {
                 "Best as a supplement for candidates open to remote work. New postings appear "
                 "a few hours late.",
         "fields": [],
+    },
+    "himalayas": {
+        "label": "Himalayas",
+        "signup_url": "https://himalayas.app/api",
+        "note": "No API key required; a free key raises the rate limit. Remote jobs only, "
+                "in many professions — location and radius settings are ignored.",
+        "fields": [
+            {"name": "api_key", "label": "API Key", "secret": True, "required": False},
+        ],
+    },
+    "jsearch": {
+        "label": "JSearch (OpenWeb Ninja)",
+        "signup_url": "https://app.openwebninja.com/signup",
+        "note": "Free tier: 200 requests/month, hard limit, no card. Keyword and location search "
+                "across many boards. One request per title per run, so 3 titles once each "
+                "weekday is about 66 a month.",
+        # Applied when "Max runs/day" is blank, to protect the monthly quota.
+        "default_max_runs": 1,
+        "fields": [
+            {"name": "api_key", "label": "API Key", "secret": True, "required": True},
+            {"name": "max_runs_per_day", "label": "Max runs/day",
+             "secret": False, "required": False, "input_type": "number", "placeholder": "1"},
+            {"name": "max_titles_per_run", "label": "Max titles/run",
+             "secret": False, "required": False, "input_type": "number", "placeholder": ""},
+        ],
     },
     "googlejobs": {
         "label": "Google Jobs (SerpApi)",
@@ -179,6 +204,27 @@ def _fmt_money(lo, hi):
     if a and b and a != b:
         return f"{a} - {b}"
     return a or b or ""
+
+
+def _salary_text(lo, hi, currency=None, period=None):
+    """Format a pay range, keeping non-USD and non-yearly pay honest."""
+    text = _fmt_money(lo, hi)
+    if not text:
+        return ""
+    currency = (currency or "USD").upper()
+    if currency != "USD":
+        text = f"{currency} {text.replace('$', '')}"
+    period = (period or "yearly").lower()
+    if period not in ("yearly", "annual", "year"):
+        text = f"{text} ({period})"
+    return text
+
+
+def _from_unix(value):
+    try:
+        return datetime.fromtimestamp(float(value), timezone.utc)
+    except (TypeError, ValueError, OverflowError, OSError):
+        return None
 
 
 def _iso_date(value):
@@ -442,17 +488,8 @@ def search_googlejobs(creds, title, cfg):
 
 
 def _jobicy_salary(job):
-    """Format Jobicy's salary fields, keeping non-USD and non-yearly pay honest."""
-    text = _fmt_money(job.get("salaryMin"), job.get("salaryMax"))
-    if not text:
-        return ""
-    currency = (job.get("salaryCurrency") or "USD").upper()
-    if currency != "USD":
-        text = f"{currency} {text.replace('$', '')}"
-    period = (job.get("salaryPeriod") or "yearly").lower()
-    if period != "yearly":
-        text = f"{text} ({period})"
-    return text
+    return _salary_text(job.get("salaryMin"), job.get("salaryMax"),
+                        job.get("salaryCurrency"), job.get("salaryPeriod"))
 
 
 def search_jobicy(creds, title, cfg):
@@ -480,6 +517,80 @@ def search_jobicy(creds, title, cfg):
             "salary": _jobicy_salary(j),
             "description": _clean(j.get("jobExcerpt", "")),
             "date_posted": _iso_date(j.get("pubDate", "")),
+        })
+    return out
+
+
+def search_himalayas(creds, title, cfg):
+    """Himalayas' remote-job search API. Keyless; a key only raises rate limits.
+
+    Its terms require linking to the unchanged applicationLink, crediting
+    Himalayas, and not passing listings on to other job boards.
+    """
+    params = {"q": title, "sort": "recent", "page": 1,
+              "country": (cfg.get("country") or "us").upper()}
+    headers = {}
+    if creds.get("api_key"):
+        headers["Authorization"] = f"Bearer {creds['api_key']}"
+    r = _request("GET", "https://himalayas.app/jobs/api/search",
+                 params=params, headers=headers)
+    now = datetime.now(timezone.utc)
+    max_age = timedelta(days=cfg.get("max_age_days") or 14)
+    out = []
+    for j in r.json().get("jobs", []):
+        posted = _from_unix(j.get("pubDate"))
+        expires = _from_unix(j.get("expiryDate"))
+        if (posted and now - posted > max_age) or (expires and expires < now):
+            continue
+        where = ", ".join(str(x) for x in (j.get("locationRestrictions") or []))
+        out.append({
+            "external_id": str(j.get("guid") or j.get("applicationLink") or ""),
+            "source": "himalayas",
+            "title": j.get("title", ""),
+            "company": j.get("companyName", "") or "(see posting)",
+            "location": f"Remote ({where})"[:160] if where else "Remote",
+            "url": j.get("applicationLink", ""),
+            "salary": _salary_text(j.get("minSalary"), j.get("maxSalary"),
+                                   j.get("currency"), j.get("salaryPeriod")),
+            "description": _clean(j.get("description") or j.get("excerpt")),
+            "date_posted": posted.strftime("%Y-%m-%d") if posted else None,
+        })
+    return out[:cfg.get("results_per_query", 25)]
+
+
+def search_jsearch(creds, title, cfg):
+    """OpenWeb Ninja's JSearch. Each page of up to 10 results costs one request."""
+    location = cfg.get("location") or ""
+    age = cfg.get("max_age_days") or 14
+    params = {
+        "query": f"{title} jobs in {location}" if location else f"{title} jobs",
+        "num_pages": 1,
+        "country": (cfg.get("country") or "us").lower(),
+        "date_posted": ("today" if age <= 1 else "3days" if age <= 3 else
+                        "week" if age <= 7 else "month" if age <= 31 else "all"),
+    }
+    if location:
+        params["radius"] = _km(cfg.get("radius_miles") or 40)
+    r = _request("GET", "https://api.openwebninja.com/jsearch/search-v2",
+                 params=params, headers={"x-api-key": creds.get("api_key", "")})
+    data = r.json().get("data") or []
+    jobs = data.get("jobs", []) if isinstance(data, dict) else data
+    out = []
+    for j in jobs:
+        where = j.get("job_location") or ", ".join(
+            x for x in (j.get("job_city"), j.get("job_state")) if x)
+        out.append({
+            "external_id": str(j.get("job_id", "")),
+            "source": "jsearch",
+            "title": j.get("job_title", ""),
+            "company": j.get("employer_name", "") or "(see posting)",
+            "location": where or ("Remote" if j.get("job_is_remote") else ""),
+            "url": j.get("job_apply_link") or j.get("job_google_link") or "",
+            "salary": _salary_text(j.get("job_min_salary"), j.get("job_max_salary"),
+                                   None, j.get("job_salary_period"))
+                      or (j.get("job_salary_string") or ""),
+            "description": _clean(j.get("job_description")),
+            "date_posted": _iso_date(j.get("job_posted_at_datetime_utc")),
         })
     return out
 
@@ -521,6 +632,8 @@ def search_provider(provider, creds, titles, cfg):
             "usajobs": search_usajobs,
             "googlejobs": search_googlejobs,
             "jobicy": search_jobicy,
+            "himalayas": search_himalayas,
+            "jsearch": search_jsearch,
         }.get(provider)
         if not fn:
             return [], f"unknown provider {provider}"
