@@ -44,7 +44,9 @@ Google AI Studio offers a generous free tier with a large context window — wel
 
 OpenRouter is a single API endpoint that routes to dozens of models, many of them free. One API key gives you access to the full catalog.
 
-**Setup:**
+**Quick setup:** open **Settings → AI → AI Providers** and click **Connect with OpenRouter**. Sign in, approve, and the provider is added for you with the `openrouter/free` model.
+
+**Or paste a key yourself:**
 
 1. Create an account at [openrouter.ai](https://openrouter.ai/keys) and generate an API key.
 2. Open **Settings → AI → AI Providers** and click **+ Add provider**.
