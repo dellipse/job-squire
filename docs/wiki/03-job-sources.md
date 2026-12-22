@@ -23,6 +23,10 @@ The **Search jobs in Claude** button on **Settings → Search** generates a read
 
 Indeed is not available in the automated scheduler (Settings → Sources) — it runs through Claude only.
 
+### Run it every day
+
+On **Settings → Search**, click **Set up daily search in Claude**. Claude opens with a request to create a scheduled task that searches Indeed and ZipRecruiter each weekday and adds new postings with `add_jobs`. Before the first run, connect the Indeed, ZipRecruiter and Job Squire connectors, and allow their tools to run without approval. Scheduled tasks need a paid Claude plan.
+
 ---
 
 ## The Muse (currently blocked)

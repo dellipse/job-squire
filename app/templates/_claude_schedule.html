@@ -1,0 +1,25 @@
+{# Set up a Claude scheduled task that searches Indeed and ZipRecruiter into Job Squire. #}
+<div class="mcp-info" id="claude-schedule">
+  <strong>Daily Indeed and ZipRecruiter search, run by Claude</strong>
+  <p class="muted small">Claude searches on a schedule and adds new postings here. It needs a paid Claude plan.</p>
+  {% if not ai_cfg.mcp_enabled %}<p class="muted small"><strong>The MCP connector is off.</strong> Turn it on in Settings &rarr; AI first, or Claude cannot reach Job Squire.</p>{% endif %}
+  <details style="margin:.4rem 0">
+    <summary class="muted small" style="cursor:pointer">First time: connect the three connectors</summary>
+    <ol class="setup-list muted small">
+      <li>Add <a href="https://claude.com/marketplace/connectors/indeed" target="_blank" rel="noopener noreferrer">Indeed</a>
+          and <a href="https://claude.com/marketplace/connectors/ziprecruiter" target="_blank" rel="noopener noreferrer">ZipRecruiter</a> to Claude and sign in if asked.</li>
+      <li>In <a href="https://claude.ai/customize/connectors" target="_blank" rel="noopener noreferrer">Claude's connector settings</a>,
+          add your <strong>{{ schedule_connector }}</strong> connector if it is not there yet (see Settings &rarr; AI).</li>
+      <li>Set the tools you use (search, get_search_targets, add_jobs) so they do not ask for approval, or an unattended run can stall.</li>
+      <li>After creating the task, run it once by hand and check that jobs appear here.</li>
+    </ol>
+  </details>
+  <textarea id="claude-schedule-prompt" class="routine-prompt-text select-on-click" rows="5" readonly>{{ schedule_prompt }}</textarea>
+  <div class="actions routine-card">
+    <button type="button" class="btn btn-primary open-in-claude-btn" data-prompt-id="claude-schedule-prompt">Set up daily search in Claude &#8599;</button>
+    <button type="button" class="btn btn-sm copy-btn" data-target="claude-schedule-prompt">Copy</button>
+    <a class="muted small" href="https://claude.ai/scheduled-task" target="_blank" rel="noopener noreferrer">Manage scheduled tasks &#8599;</a>
+    <span class="routine-open-status muted small"></span>
+  </div>
+  <p class="muted small">The button opens Claude with the request filled in; send it and confirm the schedule.</p>
+</div>

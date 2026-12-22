@@ -67,13 +67,13 @@
     </form>
     {% if mcp_configured and ai_cfg.connector_name %}
     {% set _cname = ai_cfg.connector_name %}
-    {% set search_prompt = "Use my job-search connectors (Indeed, ZipRecruiter, Google Jobs) to find current postings. First call the \"" ~ _cname ~ "\" connector's get_search_targets tool to get my exact titles, location, and criteria. Then search those connectors and collect matching jobs. For each new posting, call the \"" ~ _cname ~ "\" connector's add_jobs tool with an array of objects in this format: {\"title\": \"...\", \"company\": \"...\", \"location\": \"...\", \"url\": \"...\", \"salary\": \"...\", \"source\": \"<board name, e.g. indeed>\", \"external_id\": \"<board's job id>\", \"description\": \"...\"}. The tool returns how many were added vs. skipped as duplicates." %}
     <div class="mcp-info">
       <a class="btn btn-outline" target="_blank" rel="noopener noreferrer"
          href="https://claude.ai/new?q={{ search_prompt | urlencode }}">Search jobs in Claude ↗</a>
-      <span class="muted small">Opens Claude, which searches your job connectors and pushes new finds
-        directly into Job Squire via the <strong>{{ _cname }}</strong> connector.</span>
+      <span class="muted small">Opens Claude, which searches Indeed and ZipRecruiter once and pushes new finds
+        directly into Job Squire via the <strong>{{ schedule_connector }}</strong> connector.</span>
     </div>
+    {% include "_claude_schedule.html" %}
     {% endif %}
   </section>
 </div>
@@ -1122,14 +1122,12 @@ openclaw mcp doctor {{ connector }} --probe{% endset %}
       Hermes and OpenClaw users can paste the same prompts into their agent config.
     </p>
     <details class="setup-how-to" style="margin-bottom:1rem">
-      <summary style="cursor:pointer;color:var(--accent,#6c4beb)"><strong>How to schedule a routine in Claude Pro</strong></summary>
+      <summary style="cursor:pointer;color:var(--accent,#6c4beb)"><strong>How to schedule a routine in Claude</strong></summary>
       <ol class="setup-list" style="margin-top:.6rem">
-        <li>Go to <a href="https://claude.ai/code/routines" target="_blank" rel="noopener noreferrer">claude.ai/code/routines</a> or open Routines in the Claude desktop app.</li>
-        <li>Click <strong>New routine</strong>.</li>
-        <li>Paste the prompt below into the Instructions box and give it a name.</li>
-        <li>Select a GitHub repository (required — a blank placeholder works).</li>
-        <li>Under <strong>Select a trigger</strong>, choose <strong>Schedule</strong>.</li>
-        <li>Confirm your {{ connector }} connector is listed, then click <strong>Create</strong>.</li>
+        <li>Go to <a href="https://claude.ai/scheduled-task" target="_blank" rel="noopener noreferrer">claude.ai/scheduled-task</a> (or <strong>Scheduled</strong> in the sidebar).</li>
+        <li>Click <strong>New task</strong>, then <strong>Set up manually</strong>.</li>
+        <li>Paste the prompt below, give it a name and choose how often it runs. Leave the folder empty.</li>
+        <li>Make sure your {{ connector }} connector is connected and its tools do not ask for approval.</li>
       </ol>
     </details>
     <div class="routine-grid">

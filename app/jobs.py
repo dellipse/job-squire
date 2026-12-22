@@ -37,6 +37,7 @@ from .db_utils import commit
 from .extensions import db
 from .forms import AttachmentForm, ConfirmForm, InterviewForm, JobForm
 from .main import _as_aware_utc, _csv_safe, _singleton, _stale_cutoffs, admin_required
+from .prompts import connector_search_prompt
 from .models import ACTIVE_STATUSES, STATUSES, AIConfig, Attachment, Interview, Job, JobNote
 from .task_status import _StatusLogHandler, _TaskStatus
 
@@ -96,16 +97,7 @@ def _claude_search_prompt():
     """Prompt for the 'Search jobs in Claude' button (uses the saved search targets)."""
     ai_cfg = db.session.get(AIConfig, 1)
     cname = (ai_cfg.connector_name if ai_cfg else None) or "job-squire"
-    return (
-        f'Use my job-search connectors (Indeed, ZipRecruiter) to find current postings. '
-        f'First call the "{cname}" connector\'s get_search_targets tool to get my exact titles, '
-        f'location, and criteria. Then search those connectors and collect matching jobs. '
-        f'For each new posting, call the "{cname}" connector\'s add_jobs tool with an array of '
-        f'objects in this format: {{"title": "...", "company": "...", "location": "...", '
-        f'"url": "...", "salary": "...", "source": "<board name, e.g. indeed>", '
-        f'"external_id": "<board\'s job id>", "description": "..."}}. '
-        f'The tool returns how many were added vs. skipped as duplicates.'
-    )
+    return connector_search_prompt(cname)
 
 
 def _gcal_interview_url(iv, job):
