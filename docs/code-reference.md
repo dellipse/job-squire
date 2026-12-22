@@ -32,7 +32,7 @@ job-squire/
     ai_tasks.py            # AI tab + analyze/run-task/triage-batch routes (split from main.py in v0.8.0)
     task_status.py         # shared background-thread/poll routes for long-running AI calls
     onboarding.py          # Getting Started walkthrough blueprint
-    providers.py           # job-board adapters (The Muse, Jobicy, ZipRecruiter, Google Jobs, Adzuna,
+    providers.py           # job-board adapters (The Muse, Jobicy, Google Jobs, Adzuna,
                             # Jooble, USAJOBS) + retry/backoff
     search.py              # run_search(), ingest_jobs() dedup, cooldowns, email triggers
     notify.py              # SMTP send + digest + error-report builders

@@ -23,6 +23,16 @@ footer) and the `job-squire-cli` package as `<VERSION>+<build-sha>` (PEP 440). S
 
 ### Fixed
 
+- Jobicy results lost every salary because the API's salary field names changed. The adapter now
+  reads them and uses Jobicy's current endpoint.
+- Adzuna and Jooble were sent the search radius in miles, but both read kilometres.
+- Adzuna's supported-country list matches its API (adds BE, CH, ES, NZ; drops RU).
+- The AI provider test button used retired default models for Gemini, Groq and Cerebras.
+- Adzuna and Jobicy listings now carry the credit their terms require.
+- The Muse is no longer enabled on new installs, since its bot protection rejects automated requests.
+- ZipRecruiter is removed as a job source (its search API has been shut down), and GitHub Models as
+  an AI provider (retired 2026-07-30). Saved GitHub Models providers are disabled at startup.
+
 - `GET /jobs` could raise `TypeError: can't compare offset-naive and offset-aware
   datetimes` when computing the "stale" badge, since SQLite round-trips a
   `Job.updated_at`/`created_at` value as naive or tz-aware depending on exactly how

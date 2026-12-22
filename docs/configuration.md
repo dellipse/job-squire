@@ -174,13 +174,12 @@ source" to enable. Providers and their fields:
 |---|---|---|
 | The Muse | API Key (optional) | https://www.themuse.com/developers/api/v2 |
 | Jobicy | No key required | https://jobicy.com/ |
-| ZipRecruiter | API Key | https://www.ziprecruiter.com/partner |
 | Google Jobs (SerpApi) | API Key; Max runs/day; Max titles/run | https://serpapi.com/users/sign_up |
 | Adzuna | App ID, App Key | https://developer.adzuna.com/ |
 | Jooble | API Key | https://jooble.org/api/about |
 | USAJOBS (federal) | Registered email, Authorization Key | https://developer.usajobs.gov/APIRequest/ |
 
-Google Jobs (SerpApi) aggregates Indeed, LinkedIn, ZipRecruiter, Workday, Greenhouse, and hundreds of other boards. The free SerpApi tier includes 250 searches/month; the **Max runs/day** and **Max titles/run** fields let you stay within that quota. A live monthly query estimate is shown in the Settings form. Per-provider daily run counts are persisted in `DATA_DIR/provider_daily_runs.json` and reset at UTC midnight.
+Google Jobs (SerpApi) aggregates Indeed, LinkedIn, Workday, Greenhouse, and hundreds of other boards. The free SerpApi tier includes 250 searches/month; the **Max runs/day** and **Max titles/run** fields let you stay within that quota. A live monthly query estimate is shown in the Settings form. Per-provider daily run counts are persisted in `DATA_DIR/provider_daily_runs.json` and reset at UTC midnight.
 
 > LinkedIn, Monster, and Indeed block direct automated access and are not available as standalone
 > sources. Google Jobs (SerpApi) provides indirect coverage of those boards via Google's aggregated
@@ -276,7 +275,7 @@ error (503/529), or times out, Job Squire moves to the next row.
 | Column | Purpose |
 |---|---|
 | `rank` | Try order (1 = first). Reorder with the ▲/▼ buttons in the UI. |
-| `provider` | Type slug: `gemini`, `groq`, `openrouter`, `ollama`, `litellm`, `mistral`, `openai`, `cerebras`, `github_models`, `nous_portal`, `anthropic`, `custom`. Determines the built-in base URL. |
+| `provider` | Type slug: `gemini`, `groq`, `openrouter`, `ollama`, `litellm`, `mistral`, `openai`, `cerebras`, `nous_portal`, `anthropic`, `custom`. Determines the built-in base URL. |
 | `label` | Optional display name (e.g. "Gemini Free Tier"). |
 | `api_key_enc` | API key, Fernet-encrypted at rest. Not required for Ollama or LiteLLM. |
 | `base_url` | Override URL. Required for Ollama, LiteLLM, and custom endpoints; leave blank for cloud providers. |

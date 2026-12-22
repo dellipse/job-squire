@@ -38,8 +38,8 @@
                  pattern="[A-Za-z]{2}" title="2-letter country code, e.g. US, GB, DE" required>
           <span class="muted small">
             Outside the US, "City, ST" isn't required — any location text works.
-            Adzuna only covers AT, AU, BR, CA, DE, FR, GB, IN, IT, MX, NL, PL, RU,
-            SG, US, ZA; USAJOBS is US federal jobs only regardless of this setting.
+            Adzuna only covers AT, AU, BE, BR, CA, CH, DE, ES, FR, GB, IN, IT, MX, NL, NZ,
+            PL, SG, US, ZA; USAJOBS is US federal jobs only regardless of this setting.
             Non-US installs should also set <code>SCHEDULE_TZ</code> in the
             environment — without it, scheduled search times are computed in UTC.
           </span>
@@ -83,7 +83,7 @@
   <section class="card">
     <h2>Job sources</h2>
     <p class="muted small">The Muse and Jobicy need no key — just enable them.
-      ZipRecruiter, Google Jobs (SerpApi), Adzuna, and Jooble use free API keys from their respective providers.
+      Google Jobs (SerpApi), Adzuna, Jooble, and USAJOBS use free API keys from their respective providers.
       Google Jobs aggregates Indeed, LinkedIn, and hundreds of other boards in a single call — see its quota note below.
       Secrets are encrypted at rest; leave a secret field blank to keep the saved value.</p>
     {% for p in providers %}
@@ -144,8 +144,7 @@
     <p class="muted small">Note: LinkedIn, Monster, and Indeed block direct automated access and are not
       available as standalone sources. Google Jobs (via SerpApi) pulls from Google's job index, which
       aggregates Indeed, LinkedIn, and hundreds of ATS boards indirectly — making it the highest-coverage
-      single source here. The Muse and Jobicy need no key. ZipRecruiter requires a free
-      partner key. Together with Adzuna, Jooble, and USAJOBS, these sources give broad US
+      single source here. The Muse and Jobicy need no key. Together with Adzuna, Jooble, and USAJOBS, these sources give broad US
       coverage across all roles and experience levels.</p>
   </section>
 </div>
@@ -430,7 +429,7 @@
                   </div>
                   <div class="field field-wide">
                     <label>Model <span class="muted">(leave blank for provider default)</span></label>
-                    <input type="text" name="model" value="{{ p.model }}" placeholder="e.g. google/gemini-2.0-flash">
+                    <input type="text" name="model" value="{{ p.model }}" placeholder="e.g. google/gemini-3.5-flash-lite">
                   </div>
                   <div class="field field-wide">
                     <label>Triage model <span class="muted">(optional — falls back to Model above for triage/follow-up)</span></label>
@@ -498,7 +497,6 @@
                 </optgroup>
                 <optgroup label="Other free &amp; low-cost portals">
                   <option value="cerebras">Cerebras (small context — uncheck Analysis)</option>
-                  <option value="github_models">GitHub Models</option>
                   <option value="groq">Groq</option>
                 </optgroup>
                 <optgroup label="Subscription / pay-as-you-go">
@@ -525,13 +523,12 @@
                 <div class="muted small" style="margin-top:.4rem;padding:.5rem;background:var(--surface,#fff);border-radius:4px;border:1px solid var(--border,#e5e7eb)">
                   <strong>Anthropic</strong> — <a href="https://console.anthropic.com" target="_blank" rel="noopener noreferrer">console.anthropic.com</a>. Pay-as-you-go (~$2–5/mo for an active search).<br>
                   <strong>OpenRouter</strong> — <a href="https://openrouter.ai/keys" target="_blank" rel="noopener noreferrer">openrouter.ai/keys</a>. Free API key. Routes to dozens of providers with many free-tier models. Single setup, easiest to start.<br>
-                  <strong>Google AI Studio</strong> — <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener noreferrer">aistudio.google.com</a> → Get API key. Free tier: 15 req/min, 1M tokens/day on Gemini Flash.<br>
-                  <strong>Nous Portal</strong> — <a href="https://nousresearch.com" target="_blank" rel="noopener noreferrer">nousresearch.com</a>. Hermes model family. Direct API at <code>https://inference-api.nousresearch.com/v1</code>.<br>
-                  <strong>Cerebras</strong> — <a href="https://cloud.cerebras.ai" target="_blank" rel="noopener noreferrer">cloud.cerebras.ai</a>. Very fast inference. Free tier limited to ~8K context — uncheck Analysis capability.<br>
-                  <strong>GitHub Models</strong> — <a href="https://github.com/marketplace/models" target="_blank" rel="noopener noreferrer">github.com/marketplace/models</a>. Use your GitHub personal access token.<br>
+                  <strong>Google AI Studio</strong> — <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">aistudio.google.com</a> → Create API key. Free tier on Flash and Flash-Lite models; current limits are shown in AI Studio.<br>
+                  <strong>Nous Portal</strong> — <a href="https://portal.nousresearch.com" target="_blank" rel="noopener noreferrer">portal.nousresearch.com</a>. Hermes model family. Direct API at <code>https://inference-api.nousresearch.com/v1</code>.<br>
+                  <strong>Cerebras</strong> — <a href="https://cloud.cerebras.ai" target="_blank" rel="noopener noreferrer">cloud.cerebras.ai</a>. Very fast inference. Trial credit only ($5 for 30 days); a payment method is required.<br>
                   <strong>Groq</strong> — <a href="https://console.groq.com/keys" target="_blank" rel="noopener noreferrer">console.groq.com</a>. Free tier on Llama/Mixtral with rate limits.<br>
                   <strong>OpenAI</strong> — <a href="https://platform.openai.com/api-keys" target="_blank" rel="noopener noreferrer">platform.openai.com</a>. Pay-as-you-go.<br>
-                  <strong>Mistral</strong> — <a href="https://console.mistral.ai/api-keys" target="_blank" rel="noopener noreferrer">console.mistral.ai</a>. Pay-as-you-go.<br>
+                  <strong>Mistral</strong> — <a href="https://console.mistral.ai/api-keys" target="_blank" rel="noopener noreferrer">console.mistral.ai</a>. API calls need a paid plan or pay-as-you-go billing.<br>
                   <strong>Ollama</strong> — No API key needed. Run locally. <a href="https://ollama.com" target="_blank" rel="noopener noreferrer">ollama.com</a>.<br>
                   <strong>LiteLLM</strong> — No API key needed. Local proxy that routes to many backends. <a href="https://docs.litellm.ai" target="_blank" rel="noopener noreferrer">docs.litellm.ai</a>.<br>
                   <em>These URLs were current at time of release. Check each provider's site if they have changed.</em>
@@ -554,7 +551,7 @@
             </div>
             <div class="field field-wide">
               <label>Model <span class="muted">(leave blank for provider default)</span></label>
-              <input type="text" name="model" placeholder="e.g. google/gemini-2.0-flash, meta-llama/llama-3.3-70b">
+              <input type="text" name="model" placeholder="e.g. google/gemini-3.5-flash-lite, openai/gpt-oss-120b">
             </div>
             <div class="field field-wide">
               <label>Triage model <span class="muted">(optional — falls back to Model above for triage/follow-up)</span></label>

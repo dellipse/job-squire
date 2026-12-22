@@ -100,20 +100,6 @@ PROVIDER_CASES = {
          "company": "Dept of Example", "url": "https://usajobs.example/9",
          "salary": "$80,000 - $100,000", "date_posted": "2026-05-15"},
     ),
-    "ziprecruiter": (
-        {"api_key": "k"},
-        FakeResp(json_data={"jobs": [{
-            "id": "zip-3", "name": "Site Reliability Engineer",
-            "hiring_company": {"name": "Zip Co"}, "location": "Las Vegas, NV",
-            "url": "https://zip.example/3", "salary_min": 130000,
-            "salary_max": 160000, "snippet": "Keep things up",
-            "posted_time": "2026-06-03",
-        }]}),
-        {"external_id": "zip-3", "source": "ziprecruiter",
-         "title": "Site Reliability Engineer", "company": "Zip Co",
-         "url": "https://zip.example/3", "salary": "$130,000 - $160,000",
-         "date_posted": "2026-06-03"},
-    ),
     "googlejobs": (
         {"api_key": "k"},
         FakeResp(json_data={"jobs_results": [{
@@ -131,7 +117,8 @@ PROVIDER_CASES = {
         FakeResp(json_data={"jobs": [{
             "id": "jb-7", "jobTitle": "Remote Python Engineer",
             "companyName": "Jobicy Co", "url": "https://jobicy.example/7",
-            "annualSalaryMin": 95000, "annualSalaryMax": 115000,
+            "salaryMin": 95000, "salaryMax": 115000,
+            "salaryCurrency": "USD", "salaryPeriod": "yearly",
             "jobExcerpt": "Remote python", "pubDate": "2026-06-04",
         }]}),
         {"external_id": "jb-7", "source": "jobicy",
@@ -190,7 +177,6 @@ def test_themuse_filters_by_title(monkeypatch):
 @pytest.mark.parametrize("provider,creds", [
     ("adzuna", {}),
     ("adzuna", {"app_id": "only-id"}),          # app_key still missing
-    ("ziprecruiter", {}),
     ("jooble", {}),
     ("usajobs", {"email": "e@x.com"}),          # api_key missing
     ("googlejobs", {}),
@@ -324,7 +310,7 @@ def test_401_surfaces_as_error(monkeypatch):
     monkeypatch.setattr(providers, "_request", boom)
 
     results, err = providers.search_provider(
-        "ziprecruiter", {"api_key": "bad"}, ["engineer"], CFG)
+        "googlejobs", {"api_key": "bad"}, ["engineer"], CFG)
 
     assert results == []
     assert "401" in err
@@ -566,3 +552,32 @@ def test_daily_run_counts(search_mod):
     # A stale entry from a previous day reads as zero for today.
     counts["adzuna"] = {"date": "2000-01-01", "count": 5}
     assert search_mod._provider_runs_today(counts, "adzuna") == 0
+
+
+@pytest.mark.parametrize("miles,expected", [
+    (1, "4"), (5, "8"), (10, "16"), (25, "40"), (50, "80"), (200, "80"),
+])
+def test_jooble_radius_is_converted_to_an_allowed_km_value(miles, expected):
+    assert providers._jooble_radius(miles) == expected
+
+
+def test_adzuna_distance_is_sent_in_km(monkeypatch):
+    seen = {}
+
+    def fake(method, url, **kwargs):
+        seen.update(kwargs["params"])
+        return FakeResp(json_data={"results": []})
+
+    monkeypatch.setattr(providers, "_request", fake)
+    providers.search_adzuna({}, "engineer", {**CFG, "radius_miles": 25})
+    assert seen["distance"] == 40
+
+
+@pytest.mark.parametrize("job,expected", [
+    ({"salaryMin": 90000, "salaryMax": 135000}, "$90,000 - $135,000"),
+    ({"salaryMin": 30, "salaryMax": 40, "salaryPeriod": "hourly"}, "$30 - $40 (hourly)"),
+    ({"salaryMin": 50000, "salaryCurrency": "EUR"}, "EUR 50,000"),
+    ({}, ""),
+])
+def test_jobicy_salary_formatting(job, expected):
+    assert providers._jobicy_salary(job) == expected
