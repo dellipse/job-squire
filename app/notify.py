@@ -16,6 +16,8 @@ import smtplib
 import ssl
 from email.message import EmailMessage
 
+from .links import search_url
+
 
 def send_email(smtp, subject, text_body, html_body=None, extra_to=None):
     """Send an email via the configured SMTP server.
@@ -68,13 +70,15 @@ def build_digest(jobs, base_url=None, recipient_name="you"):
         sal = f" — {j.salary}" if j.salary else ""
         loc = f" ({j.location})" if j.location else ""
         lines.append(f"• {j.title} at {j.company}{loc}{sal}")
-        if j.url:
-            lines.append(f"  {j.url}")
-        link = j.url or "#"
+        search = search_url(j)
+        link = search or j.url or "#"
+        label = "Search for this job" if search else "View posting"
+        if search or j.url:
+            lines.append(f"  {link}")
         rows.append(
             f'<tr><td style="padding:8px 0;border-bottom:1px solid #eee">'
             f'<strong>{html.escape(j.title)}</strong><br>{html.escape(j.company)}{html.escape(loc)}{html.escape(sal)}<br>'
-            f'<a href="{html.escape(link)}">View posting</a> · source: {html.escape(j.source)}</td></tr>'
+            f'<a href="{html.escape(link)}">{label}</a> · source: {html.escape(j.source)}</td></tr>'
         )
     if base_url:
         lines.append(f"\nReview and triage them here: {base_url}")

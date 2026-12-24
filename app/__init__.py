@@ -22,6 +22,7 @@ from sqlalchemy import text
 from .db_utils import commit
 from .deploy import apply_proxy_trust, enforce_startup_guard, resolve_deploy_flags
 from .extensions import csrf, db, limiter, login_manager
+from .links import search_url
 
 log = logging.getLogger(__name__)
 
@@ -247,6 +248,8 @@ def create_app():
     # new mechanism -- injected into every authenticated page's template
     # context so a misconfiguration is visible no matter where the operator
     # lands, not just on one settings tab.
+    app.add_template_global(search_url)
+
     @app.context_processor
     def _inject_deploy_warnings():
         return {"deploy_warnings": app.config.get("DEPLOY_WARNINGS") or []}

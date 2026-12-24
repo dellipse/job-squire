@@ -12,6 +12,9 @@ footer) and the `job-squire-cli` package as `<VERSION>+<build-sha>` (PEP 440). S
 
 ### Changed
 
+- Jooble jobs show **Search for this job** (a web search) on the job page and in email
+  digests, because Jooble's site often blocks its own links. The Jooble link is still on the
+  job page.
 - The Jobs page now sorts by fit score (highest first), then date added (newest first).
   Unscored jobs come last.
 
