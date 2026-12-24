@@ -56,9 +56,7 @@ Before doing any other work, assess whether this role is a good match for the ca
      Strong Fit — matches 8 of 9 listed requirements
 
 2. FLAGS (bullet form — omit any category where there is no concern)
-   - SALARY: If the posting states a compensation range and the top of that range falls
-     below $%%FIT_SALARY_FLOOR%%/year, flag it clearly.
-   - HARD REQUIREMENTS NOT MET: Required degree, specific certifications,
+%%SALARY_FLAG%%   - HARD REQUIREMENTS NOT MET: Required degree, specific certifications,
      or years of experience that exceed the candidate's documented background.
    - OVERQUALIFICATION: If the role is significantly below the candidate's current level,
      note it.
@@ -122,15 +120,7 @@ C. Research salary benchmarks:
      %%CANDIDATE_LOCATION%% (e.g., "[Job Title] salary %%CANDIDATE_LOCATION%%
      site:glassdoor.com OR site:levels.fyi OR site:bls.gov OR site:salary.com").
    - Pull at least two data points from different sources if available.
-   - Compare the market range and any posted salary to the candidate's minimum target
-     of $%%FIT_SALARY_FLOOR%%/year.
-   - If the role appears to pay below the candidate's minimum target, output a prominent
-     warning:
-       *** SALARY WARNING: This role may fall below the candidate's salary minimum. ***
-       [sources and figures]
-     Place this warning at the very top of the output, before any other sections,
-     so it is impossible to miss.
-   - If salary data is unavailable or ambiguous, note that and suggest the candidate
+%%SALARY_COMPARE%%   - If salary data is unavailable or ambiguous, note that and suggest the candidate
      verify before applying.
 
 Summarize your research findings (company research AND salary benchmarks) in a brief
@@ -287,14 +277,39 @@ If no Job ID is present (free-form kit), skip this step and note it for the user
 """
 
 
-def _build_kit(job_title, company, location, url, description, profile, job_id=None,
-               fit_salary_floor=60000, candidate_location="", kit_output_dir=""):
-    kit_prompt = (
+_SALARY_FLAG = """\
+   - SALARY: If the posting states a compensation range and the top of that range falls
+     below ${floor}/year, flag it clearly. Do not flag part-time, hourly, or pro-rated
+     pay just because its yearly total is lower; compare the full-time equivalent rate.
+"""
+
+_SALARY_COMPARE = """\
+   - Compare the market range and any posted salary to the candidate's minimum target
+     of ${floor}/year (full-time equivalent for part-time or hourly roles).
+   - If the role appears to pay below the candidate's minimum target, output a prominent
+     warning:
+       *** SALARY WARNING: This role may fall below the candidate's salary minimum. ***
+       [sources and figures]
+     Place this warning at the very top of the output, before any other sections,
+     so it is impossible to miss.
+"""
+
+
+def render_kit_instructions(fit_salary_floor=None, candidate_location="", kit_output_dir=""):
+    """KIT_PROMPT with its placeholders filled in. No floor means no salary checks against one."""
+    floor = f"{fit_salary_floor:,}" if fit_salary_floor else ""
+    return (
         KIT_PROMPT
-        .replace("%%FIT_SALARY_FLOOR%%", f"{fit_salary_floor:,}")
+        .replace("%%SALARY_FLAG%%", _SALARY_FLAG.format(floor=floor) if floor else "")
+        .replace("%%SALARY_COMPARE%%", _SALARY_COMPARE.format(floor=floor) if floor else "")
         .replace("%%CANDIDATE_LOCATION%%", candidate_location or "the candidate's city")
         .replace("%%KIT_OUTPUT_DIR%%", kit_output_dir or "your working folder")
     )
+
+
+def _build_kit(job_title, company, location, url, description, profile, job_id=None,
+               fit_salary_floor=None, candidate_location="", kit_output_dir=""):
+    kit_prompt = render_kit_instructions(fit_salary_floor, candidate_location, kit_output_dir)
     parts = [
         "# Application Kit",
         f"For: {job_title} at {company}" + (f" ({location})" if location else ""),
@@ -362,7 +377,7 @@ def job_kit(job_id):
     search_cfg = _singleton(SearchConfig)
     md = _build_kit(job.title, job.company, job.location, job.url, description,
                     _load_profile(), job_id=job.id,
-                    fit_salary_floor=kit_cfg.fit_salary_floor or 60000,
+                    fit_salary_floor=kit_cfg.fit_salary_floor,
                     candidate_location=search_cfg.location or "")
     return _kit_response(md, job.company, job.title)
 
@@ -389,7 +404,7 @@ def kit_hub():
             (form.location.data or "").strip(), (form.url.data or "").strip(),
             form.job_description.data or "", _load_profile(),
             job_id=kit_job_id,
-            fit_salary_floor=kit_cfg.fit_salary_floor or 60000,
+            fit_salary_floor=kit_cfg.fit_salary_floor,
             candidate_location=search_cfg.location or "",
         )
         return _kit_response(md, form.company.data, form.job_title.data)

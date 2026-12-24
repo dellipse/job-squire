@@ -264,14 +264,13 @@ _ADAPTERS = {"phenom": _phenom, "workday": _workday, "successfactors": _successf
              "greenhouse": _greenhouse, "lever": _lever, "ashby": _ashby}
 
 
-def _already_saved(company, title, external_id):
+def _already_saved(company, title, external_id, location=""):
     """Mirror ingest_jobs' duplicate test, so saved jobs don't use up the cap."""
-    from .extensions import db
     from .models import Job
+    from .search import find_by_company_title
     return (
         Job.query.filter_by(source="watchlist", external_id=external_id).first() is not None
-        or Job.query.filter(db.func.lower(Job.company) == company.lower(),
-                            db.func.lower(Job.title) == title.strip().lower()).first() is not None
+        or find_by_company_title(company, title, location) is not None
     )
 
 
@@ -281,11 +280,11 @@ def search_company(company, keywords, locations, seen=_already_saved):
     for job in _ADAPTERS[company["adapter"]](company["params"], keywords):
         title, where = (job["title"] or "").strip(), job.get("location") or ""
         external_id = f"{company['key']}:{job['id']}"
-        key = title.lower()
+        key = (title.lower(), where.lower())
         if (not job["id"] or key in keys or not title_matches(title, keywords)
                 or not location_matches(where, locations)
                 or (company["us_only"] and "United States" not in where)
-                or seen(company["name"], title, external_id)):
+                or seen(company["name"], title, external_id, where)):
             continue
         keys.add(key)
         description = job.get("description") or ""

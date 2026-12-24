@@ -154,8 +154,10 @@ validated and which country parameter Adzuna/Google Jobs are called with:
   explicitly for a non-US install — without it, scheduled search times are computed in UTC.
 
 ### Application kit — `KitConfig` (Application Kit tab)
-`fit_salary_floor` (default `$60,000`): the kit's fit-assessment step flags any posting whose top
-salary falls below this so the candidate doesn't waste effort on low-paying roles.
+`fit_salary_floor` (optional, blank by default): when set, the kit's fit-assessment step flags any
+posting whose top salary falls below it, comparing part-time and hourly pay at the full-time
+equivalent. Upgrading clears a stored value of `60000`, the former default, once; enter it again if
+you want it.
 
 ### Candidate documents (Candidate Profile tab)
 The master **candidate profile** (`candidate_profile.md`, stored in `/data`) is edited here, or

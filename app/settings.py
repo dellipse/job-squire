@@ -924,7 +924,8 @@ def settings_search():
 @admin_required
 def settings_kit():
     cfg = _singleton(KitConfig)
-    cfg.fit_salary_floor = _int(request.form.get("fit_salary_floor"), 60000)
+    floor = _int(request.form.get("fit_salary_floor"), None, allow_none=True)
+    cfg.fit_salary_floor = floor if floor and floor > 0 else None
     commit()
     flash("Application Kit settings saved.", "success")
     return redirect(url_for("settings.settings"))

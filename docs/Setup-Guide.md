@@ -162,8 +162,8 @@ hand always works with no setup at all.
 
 **Application Kit tab**
 
-Set a salary floor (default $60,000); postings below it are flagged so you don't spend effort on
-underpaying roles.
+Optionally set a salary floor; postings below it are flagged so you don't spend effort on
+underpaying roles. Leave it blank for no floor.
 
 ---
 

@@ -54,7 +54,7 @@
             aren't supported; use Radius to widen the area.</span>
         </div>
         <div class="field"><label>Radius (miles)</label><input type="text" name="radius_miles" value="{{ cfg.radius_miles }}"></div>
-        <div class="field"><label>Minimum salary (blank = no filter)</label><input type="text" name="min_salary" value="{{ cfg.min_salary or '' }}"></div>
+        <div class="field"><label>Minimum yearly salary (blank = no filter; leave blank for part-time)</label><input type="text" name="min_salary" value="{{ cfg.min_salary or '' }}"></div>
         <div class="field"><label>Max posting age (days)</label><input type="text" name="max_age_days" value="{{ cfg.max_age_days }}"></div>
         <div class="field"><label>Results per query (1-50)</label><input type="text" name="results_per_query" value="{{ cfg.results_per_query }}"></div>
         <div class="field"><label><input type="checkbox" name="enabled" {% if cfg.enabled %}checked{% endif %}> Automated search enabled</label></div>
@@ -1469,11 +1469,11 @@ openclaw mcp doctor {{ connector }} --probe{% endset %}
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       <div class="form-grid">
         <div class="field">
-          <label>Salary floor ($/year)</label>
+          <label>Salary floor ($/year, optional)</label>
           <input type="number" name="fit_salary_floor" min="0" step="1000"
-                 value="{{ kit_cfg.fit_salary_floor or 60000 }}">
+                 value="{{ kit_cfg.fit_salary_floor or '' }}" placeholder="No floor">
           <span class="muted small">If a posting's stated salary range tops out below
-            this amount, the fit assessment will flag it as a concern.</span>
+            this amount, the fit assessment will flag it as a concern. Leave blank for no floor.</span>
         </div>
       </div>
       <div class="actions">

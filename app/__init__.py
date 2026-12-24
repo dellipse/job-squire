@@ -477,6 +477,13 @@ def _run_migrations():
         # / app/privacy.py). Defaults ON, same fail-closed rationale as
         # redaction_enabled -- existing installs gain the extra coverage on upgrade.
         "ALTER TABLE ai_config ADD COLUMN redact_heuristic_names BOOLEAN DEFAULT 1",
+        # The kit salary floor no longer defaults to $60,000. Existing rows
+        # holding that value are cleared once; the flag (no DEFAULT, so old rows
+        # land as NULL) keeps this from re-running on later boots.
+        "ALTER TABLE kit_config ADD COLUMN floor_default_cleared BOOLEAN",
+        "UPDATE kit_config SET fit_salary_floor = NULL "
+        "WHERE fit_salary_floor = 60000 AND floor_default_cleared IS NULL",
+        "UPDATE kit_config SET floor_default_cleared = 1 WHERE floor_default_cleared IS NULL",
     ]
     for stmt in migrations:
         try:

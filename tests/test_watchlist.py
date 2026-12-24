@@ -47,7 +47,7 @@ def test_search_company_filters_and_skips_saved(monkeypatch):
     monkeypatch.setitem(watchlist._ADAPTERS, "lever", lambda p, k: iter(jobs))
     company = watchlist.company_from_url("Acme", "https://jobs.lever.co/acme")
     found = watchlist.search_company(company, ["flight attendant"], ["NV"],
-                                     seen=lambda _c, title, _e: title.startswith("Lead"))
+                                     seen=lambda _c, title, _e, _loc: title.startswith("Lead"))
     assert [j["external_id"] for j in found] == ["custom:acme:1"]
 
 
