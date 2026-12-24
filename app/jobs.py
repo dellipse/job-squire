@@ -59,7 +59,7 @@ _SORT_COLUMNS = {
     "created_at": lambda: Job.created_at,
     "ai_fit_score": lambda: Job.ai_fit_score,
 }
-_DEFAULT_SORT = "created_at:desc"
+_DEFAULT_SORT = "ai_fit_score:desc,created_at:desc"  # best fit, then newest
 
 
 def _parse_sort(sort_str):
@@ -297,6 +297,7 @@ def jobs_list():
         confirm_form=ConfirmForm(),
         search_prompt=_claude_search_prompt(),
         sort_str=sort_str,
+        default_sort=_DEFAULT_SORT,
         sort_dir=sort_dir,
         sort_priority=sort_priority,
         per_page=per_page,

@@ -8,7 +8,7 @@ There is a quick button on the job page to set a follow-up a few business days o
 
 ## Finding and filtering jobs
 
-On the Jobs page, click a column header to sort by it. Use the search box to filter by company or title, and use the status filter to narrow to a specific stage. Your sort choice and page-size preference are remembered between sessions.
+The Jobs page lists the best fit first, then the newest; unscored jobs come last. Click a column header to sort by it. Use the search box to filter by company or title, and use the status filter to narrow to a specific stage. Your sort choice and page-size preference are remembered between sessions.
 
 ## Bulk updates
 
