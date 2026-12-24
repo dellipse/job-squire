@@ -313,7 +313,8 @@
       </div>
       <div class="field"><label>Radius (miles)</label>
         <input type="text" name="radius_miles" value="{{ search_cfg.radius_miles or 40 }}"></div>
-      <div class="field"><label>Minimum yearly salary (blank = no filter; leave blank for part-time)</label>
+      {% with sched=search_cfg %}{% include "_schedule_fields.html" %}{% endwith %}
+      <div class="field"><label>Minimum yearly salary (blank = no filter; not used for part-time only)</label>
         <input type="text" name="min_salary" value="{{ search_cfg.min_salary or '' }}" placeholder="e.g. 85000">
         <span class="muted small">Postings below this get filtered out where boards report salary.</span></div>
       <div class="field">
@@ -371,7 +372,7 @@
     {% endfor %}
   </ul>
   <p class="muted small">Recommended starter set: the keyless boards above plus
-    <strong>Adzuna</strong> (broad coverage, free) and <strong>Google Jobs via SerpApi</strong>
+    <strong>JSearch</strong> (local and remote, free tier) and <strong>Google Jobs via SerpApi</strong>
     (the widest aggregator, 250 free searches/month).</p>
 </section>
 

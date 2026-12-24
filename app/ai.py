@@ -26,7 +26,8 @@ import requests
 from . import privacy
 from .db_utils import commit, with_db_retry
 from .extensions import db
-from .models import AIInsight, Job, User
+from .employment import preference_text
+from .models import AIInsight, Job, SearchConfig, User
 
 log = logging.getLogger(__name__)
 
@@ -612,6 +613,7 @@ def build_export_dict():
                 "title": j.title,
                 "location": j.location,
                 "work_mode": j.work_mode,
+                "employment_type": j.employment_type or "Unknown",
                 "status": j.status,
                 "source": j.source,
                 "salary": j.salary,
@@ -895,6 +897,7 @@ def run_auto_triage(api_key: str = "", model: str = "") -> dict:
                     "company": j.company,
                     "location": j.location or "",
                     "work_mode": j.work_mode or "",
+                    "employment_type": j.employment_type or "Unknown",
                     "salary": j.salary or "",
                     "source": j.source or "",
                     "description": (j.notes or "")[:800],
@@ -905,6 +908,7 @@ def run_auto_triage(api_key: str = "", model: str = "") -> dict:
                 _TRIAGE_INSTRUCTIONS
                 + "\n\nCANDIDATE PROFILE:\n"
                 + profile_text
+                + _job_preferences()
                 + "\n\nJOBS TO SCORE:\n"
                 + json.dumps(job_list)
             )
@@ -978,6 +982,7 @@ def _retry_missing_triage_jobs(jobs, applied_ids, apply_fn, invoke_fn, build_con
                     "company": j.company,
                     "location": j.location or "",
                     "work_mode": j.work_mode or "",
+                    "employment_type": j.employment_type or "Unknown",
                     "salary": j.salary or "",
                     "source": j.source or "",
                     "description": (j.notes or "")[:400],
@@ -1006,6 +1011,7 @@ def _retry_missing_triage_jobs(jobs, applied_ids, apply_fn, invoke_fn, build_con
                 "company": j.company,
                 "location": j.location or "",
                 "work_mode": j.work_mode or "",
+                "employment_type": j.employment_type or "Unknown",
                 "salary": j.salary or "",
                 "source": j.source or "",
                 "description": (j.notes or "")[:400],
@@ -1080,6 +1086,7 @@ def run_triage_batch(offset: int, limit: int = 20,
             "company": j.company,
             "location": j.location or "",
             "work_mode": j.work_mode or "",
+            "employment_type": j.employment_type or "Unknown",
             "salary": j.salary or "",
             "source": j.source or "",
             "description": (j.notes or "")[:800],
@@ -1091,6 +1098,7 @@ def run_triage_batch(offset: int, limit: int = 20,
         _TRIAGE_INSTRUCTIONS
         + "\n\nCANDIDATE PROFILE:\n"
         + profile_text
+        + _job_preferences()
         + "\n\nJOBS TO SCORE:\n"
         + json.dumps(job_list)
     )
@@ -1158,6 +1166,7 @@ def run_triage_batch(offset: int, limit: int = 20,
             _TRIAGE_INSTRUCTIONS
             + "\n\nCANDIDATE PROFILE:\n"
             + profile_text
+            + _job_preferences()
             + "\n\nJOBS TO SCORE:\n"
             + json.dumps(job_dicts)
         )
@@ -1262,6 +1271,12 @@ def run_triage_batch(offset: int, limit: int = 20,
     }
 
 
+def _job_preferences() -> str:
+    """The schedule preference block for prompts, with a leading break, or ""."""
+    text = preference_text(db.session.get(SearchConfig, 1))
+    return f"\n\n{text}" if text else ""
+
+
 def _load_candidate_profile() -> str:
     """Read candidate_profile.md from DATA_DIR. Returns a placeholder if missing."""
     try:
@@ -1362,6 +1377,7 @@ def run_followup_drafts(api_key: str = "", model: str = "") -> dict:
                 _FOLLOWUP_INSTRUCTIONS
                 + "\n\nCANDIDATE PROFILE:\n"
                 + profile_text
+                + _job_preferences()
                 + "\n\nJOBS NEEDING FOLLOW-UP:\n"
                 + json.dumps(job_list)
             )
@@ -1850,7 +1866,8 @@ def run_rejection_analysis(api_key: str = "", model: str = "",
     active_light = [
         {"id": j.id, "title": j.title, "company": j.company,
          "status": j.status, "source": j.source,
-         "work_mode": j.work_mode, "salary": j.salary}
+         "work_mode": j.work_mode, "salary": j.salary,
+         "employment_type": j.employment_type}
         for j in active
     ]
 
@@ -1860,6 +1877,7 @@ def run_rejection_analysis(api_key: str = "", model: str = "",
                 "id": j.id, "title": j.title, "company": j.company,
                 "status": j.status, "source": j.source,
                 "location": j.location, "work_mode": j.work_mode,
+                "employment_type": j.employment_type,
                 "salary": j.salary,
                 "date_applied": str(j.date_applied) if j.date_applied else None,
                 "interviews": [
@@ -1996,6 +2014,7 @@ def run_score_fit_single(job) -> dict:
         "company": job.company,
         "location": job.location or "",
         "work_mode": job.work_mode or "",
+        "employment_type": job.employment_type or "Unknown",
         "salary": job.salary or "",
         "source": job.source or "",
         "description": (job.notes or "")[:1200],
@@ -2004,6 +2023,7 @@ def run_score_fit_single(job) -> dict:
         _SINGLE_SCORE_INSTRUCTIONS
         + "\n\nCANDIDATE PROFILE:\n"
         + profile_text
+        + _job_preferences()
         + "\n\nJOB:\n"
         + json.dumps(job_data)
     )
@@ -2065,6 +2085,7 @@ def run_draft_followup_single(job) -> dict:
         _SINGLE_FOLLOWUP_INSTRUCTIONS
         + "\n\nCANDIDATE PROFILE:\n"
         + profile_text
+        + _job_preferences()
         + "\n\nJOB:\n"
         + json.dumps(job_data)
     )
@@ -2182,6 +2203,7 @@ def _build_kit_markdown(title: str, company: str, location: str = "",
         instructions
         + "\n\nCANDIDATE PROFILE:\n"
         + profile_text
+        + _job_preferences()
         + "\n\nJOB:\n"
         + job_section
         + (f"\n\nWEB RESEARCH FINDINGS (unverified, best-effort search results):\n{research_notes}"
@@ -2435,6 +2457,7 @@ def run_interview_prep_single(job) -> str:
         _INTERVIEW_PREP_INSTRUCTIONS
         + "\n\nCANDIDATE PROFILE:\n"
         + profile_text
+        + _job_preferences()
         + "\n\nJOB:\n"
         + job_section
     )

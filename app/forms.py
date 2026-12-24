@@ -23,6 +23,7 @@ from wtforms import (
 )
 from wtforms.validators import DataRequired, Email, Length, Optional, URL
 
+from .employment import EMPLOYMENT_TYPES
 from .models import (
     ASSET_KINDS,
     ATTACHMENT_KINDS,
@@ -57,6 +58,8 @@ class JobForm(FlaskForm):
     title = StringField("Job title", validators=[DataRequired(), Length(max=160)])
     location = StringField("Location", validators=[Optional(), Length(max=160)])
     work_mode = SelectField("Work mode", choices=[(m, m) for m in WORK_MODES])
+    employment_type = SelectField("Employment type", choices=[(t, t) for t in EMPLOYMENT_TYPES],
+                                  default="Unknown")
     status = SelectField("Status", choices=[(s, s) for s in STATUSES])
     source = StringField("Source", validators=[Optional(), Length(max=80)],
                          description="Indeed, LinkedIn, referral, company site, etc.")

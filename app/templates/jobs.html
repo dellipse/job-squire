@@ -28,6 +28,12 @@
     <option value="{{ s }}" {% if current_status==s %}selected{% endif %}>{{ s }}</option>
     {% endfor %}
   </select>
+  <select name="type" data-autosubmit aria-label="Employment type">
+    <option value="">All schedules</option>
+    {% for t in employment_types %}
+    <option value="{{ t }}" {% if job_type==t %}selected{% endif %}>{{ t }}</option>
+    {% endfor %}
+  </select>
   <button class="btn" type="submit">Filter</button>
 </form>
 
@@ -35,7 +41,7 @@
   <div class="table-info">
     <span class="muted">{{ total }} job{{ 's' if total != 1 }}</span>
     {% if sort_str and sort_str != 'created_at:desc' %}
-    <a class="clear-sort" href="{{ url_for('jobs.jobs_list', q=q, status=current_status, per_page=per_page, sort='') }}">✕ Clear sort</a>
+    <a class="clear-sort" href="{{ url_for('jobs.jobs_list', q=q, status=current_status, type=job_type, per_page=per_page, sort='') }}">✕ Clear sort</a>
     {% endif %}
   </div>
   <div class="toolbar-right">
@@ -112,7 +118,8 @@
         <input type="checkbox" class="job-cb" value="{{ j.id }}" aria-label="Select {{ j.company }}">
       </td>
       <td>{{ j.company }}</td>
-      <td>{{ j.title }}</td>
+      <td>{{ j.title }}
+        {% if j.employment_type and j.employment_type != 'Unknown' %}<span class="chip">{{ j.employment_type }}</span>{% endif %}</td>
       <td class="mob-hide">{{ j.location or '—' }}</td>
       <td>
         <span class="status s-{{ j.status | replace(' ', '') }}">{{ j.status }}</span>
@@ -165,14 +172,14 @@
 <div class="pagination">
   <div class="page-links">
     {% if pagination.has_prev %}
-    <a href="{{ url_for('jobs.jobs_list', page=pagination.prev_num, per_page=per_page, q=q, status=current_status, sort=sort_str) }}">&laquo;</a>
+    <a href="{{ url_for('jobs.jobs_list', page=pagination.prev_num, per_page=per_page, q=q, status=current_status, type=job_type, sort=sort_str) }}">&laquo;</a>
     {% else %}
     <span class="page-disabled">&laquo;</span>
     {% endif %}
 
     {% for p in pagination.iter_pages(left_edge=1, right_edge=1, left_current=2, right_current=2) %}
       {% if p %}
-        <a href="{{ url_for('jobs.jobs_list', page=p, per_page=per_page, q=q, status=current_status, sort=sort_str) }}"
+        <a href="{{ url_for('jobs.jobs_list', page=p, per_page=per_page, q=q, status=current_status, type=job_type, sort=sort_str) }}"
            class="{{ 'page-current' if p == pagination.page else '' }}">{{ p }}</a>
       {% else %}
         <span class="page-ellipsis">…</span>
@@ -180,7 +187,7 @@
     {% endfor %}
 
     {% if pagination.has_next %}
-    <a href="{{ url_for('jobs.jobs_list', page=pagination.next_num, per_page=per_page, q=q, status=current_status, sort=sort_str) }}">&raquo;</a>
+    <a href="{{ url_for('jobs.jobs_list', page=pagination.next_num, per_page=per_page, q=q, status=current_status, type=job_type, sort=sort_str) }}">&raquo;</a>
     {% else %}
     <span class="page-disabled">&raquo;</span>
     {% endif %}

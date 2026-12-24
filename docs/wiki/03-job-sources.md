@@ -92,7 +92,9 @@ SerpApi's Google Jobs engine aggregates postings from Indeed, LinkedIn, ZipRecru
 
 Adzuna is a broad aggregator with good national coverage. Its API terms require a visible "Jobs by Adzuna" credit, which Job Squire shows beside Adzuna listings, and place limits on showing listings behind a login; read [the terms](https://developer.adzuna.com/docs/terms_of_service) before relying on it.
 
-1. Go to https://developer.adzuna.com/ and sign up (free).
+Adzuna has paid plans, and personal use has been quoted at £8 a month (December 2026), although its terms page still mentions a free key. Check the price in your account before relying on it.
+
+1. Go to https://developer.adzuna.com/ and sign up.
 2. Create an application — they give you an **App ID** and an **App Key**.
 3. Paste both into the Adzuna fields, tick **Use this source**, and click Save.
 

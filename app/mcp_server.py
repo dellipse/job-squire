@@ -75,6 +75,7 @@ from . import privacy
 from .ai import apply_analysis, build_export_dict
 from .crypto import dump_encrypted_json, load_encrypted_json
 from .db_utils import commit
+from .employment import preference_text
 from .extensions import db
 from .mcp_auth import verify_static_token
 from .models import AIConfig, AIInsight, CandidateAsset, Contact, Interview, Job, JobNote, KitConfig, SearchConfig, Submission
@@ -284,6 +285,7 @@ def list_jobs(status: str = "") -> list:
         return [
             {"id": j.id, "company": j.company, "title": j.title, "status": j.status,
              "location": j.location, "url": j.url,
+             "employment_type": j.employment_type,
              "date_applied": str(j.date_applied) if j.date_applied else None,
              "ai_fit_score": j.ai_fit_score,
              "created_at": str(j.created_at)[:10] if j.created_at else None}
@@ -300,7 +302,9 @@ def get_job(job_id: int) -> dict:
             return {"error": f"no job with id {job_id}"}
         return {
             "id": j.id, "company": j.company, "title": j.title, "location": j.location,
-            "work_mode": j.work_mode, "status": j.status, "source": j.source, "url": j.url,
+            "work_mode": j.work_mode, "employment_type": j.employment_type,
+            "job_preferences": preference_text(db.session.get(SearchConfig, 1)),
+            "status": j.status, "source": j.source, "url": j.url,
             "salary": j.salary, "ai_fit_score": j.ai_fit_score,
             "date_applied": str(j.date_applied) if j.date_applied else None,
             "follow_up_date": str(j.follow_up_date) if j.follow_up_date else None,
@@ -426,7 +430,9 @@ def add_jobs(jobs: list) -> dict:
     Job Squire as 'Saved', skipping duplicates.
 
     Each item should be an object with as many of these fields as available:
-    {"title", "company", "location", "url", "salary", "source", "external_id", "description"}.
+    {"title", "company", "location", "url", "salary", "source", "external_id", "description",
+    "employment_type"}. employment_type is "Full-time", "Part-time", "Contract" or "Temporary"
+    as the posting states it; omit it if the posting does not say.
     'source' is the board name (e.g. 'indeed'); 'external_id' is that board's job id if known.
     Returns how many were created versus skipped as duplicates.
     """
@@ -451,6 +457,8 @@ def get_search_targets() -> dict:
         watch = watchlist.load_settings(cfg.watchlist)
         return {"titles": cfg.title_list, "location": cfg.location,
                 "radius_miles": cfg.radius_miles, "min_salary": cfg.min_salary,
+                "employment_preference": cfg.employment_preference or "any",
+                "job_preferences": preference_text(cfg),
                 "employers": [c["name"] for c in watchlist.companies(watch)],
                 "employer_keywords": watchlist.lines(watch["keywords"])}
 
@@ -483,10 +491,12 @@ def get_kit_instructions() -> str:
     with flask_app.app_context():
         kit_cfg = db.session.get(KitConfig, 1)
         search_cfg = db.session.get(SearchConfig, 1)
-        return render_kit_instructions(
+        instructions = render_kit_instructions(
             kit_cfg.fit_salary_floor if kit_cfg else None,
             (search_cfg.location if search_cfg else "") or "",
         )
+        preferences = preference_text(search_cfg)
+        return f"{instructions}\n\n{preferences}" if preferences else instructions
 
 
 @_ptool()
@@ -731,6 +741,7 @@ def list_unanalyzed_jobs(limit: int = 20) -> list:
         return [
             {"id": j.id, "title": j.title, "company": j.company,
              "location": j.location, "salary": j.salary, "source": j.source,
+             "employment_type": j.employment_type,
              "url": j.url, "notes": (j.notes or "")[:600]}
             for j in q.all()
         ]

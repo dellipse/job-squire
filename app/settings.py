@@ -81,6 +81,7 @@ from .models import (
 )
 from .notify import send_email
 from .providers import PROVIDERS, search_provider
+from .employment import PREFERENCES
 from .search import ingest_jobs, run_search
 from .task_status import _TaskStatus
 from .timezones import parse_state
@@ -914,6 +915,13 @@ def settings_search():
     cfg.results_per_query = max(1, min(50, _int(request.form.get("results_per_query"), 25)))
     cfg.enabled = request.form.get("enabled") == "on"
     cfg.include_remote = request.form.get("include_remote") == "on"
+    if "employment_preference" in request.form:
+        preference = request.form["employment_preference"]
+        cfg.employment_preference = preference if preference in PREFERENCES else "any"
+        cfg.weekly_hours = request.form.get("weekly_hours", "").strip()[:60]
+        cfg.availability = request.form.get("availability", "").strip()[:200]
+        hourly = _money(request.form.get("min_hourly"))
+        cfg.min_hourly = hourly
     commit()
     flash("Search settings saved.", "success")
     return redirect(back)
@@ -1073,6 +1081,7 @@ def settings_provider_test(provider):
         "location": (cfg_row.location if cfg_row else None) or "",
         "radius_miles": (cfg_row.radius_miles if cfg_row else None) or 40,
         "min_salary": cfg_row.min_salary if cfg_row else None,
+        "employment_preference": cfg_row.employment_preference if cfg_row else "any",
         "max_age_days": (cfg_row.max_age_days if cfg_row else None) or 14,
         "results_per_query": 5,  # keep the probe light
     }
@@ -1120,6 +1129,7 @@ def settings_provider_pull(provider):
         "location": (cfg_row.location if cfg_row else None) or "",
         "radius_miles": (cfg_row.radius_miles if cfg_row else None) or 40,
         "min_salary": cfg_row.min_salary if cfg_row else None,
+        "employment_preference": cfg_row.employment_preference if cfg_row else "any",
         "max_age_days": (cfg_row.max_age_days if cfg_row else None) or 14,
         "results_per_query": (cfg_row.results_per_query if cfg_row else None) or 25,
     }
@@ -1558,6 +1568,15 @@ def settings_profile_upload():
     _save_profile(text)
     flash(f"Candidate profile replaced from \"{file.filename}\".", "success")
     return redirect(url_for("settings.settings", _anchor="tab-documents"))
+
+
+def _money(value):
+    """A positive amount such as "17.50" or "$18", else None."""
+    try:
+        amount = float(str(value or "").strip().lstrip("$"))
+    except ValueError:
+        return None
+    return amount if 0 < amount < 10_000 else None
 
 
 def _int(value, default, allow_none=False):

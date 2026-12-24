@@ -28,6 +28,7 @@ from werkzeug.utils import secure_filename
 
 from . import ai
 from .db_utils import commit
+from .employment import preference_text
 from .extensions import db
 from .forms import ConfirmForm, KitForm
 from .main import _load_profile, _singleton
@@ -308,7 +309,8 @@ def render_kit_instructions(fit_salary_floor=None, candidate_location="", kit_ou
 
 
 def _build_kit(job_title, company, location, url, description, profile, job_id=None,
-               fit_salary_floor=None, candidate_location="", kit_output_dir=""):
+               fit_salary_floor=None, candidate_location="", kit_output_dir="",
+               preferences=""):
     kit_prompt = render_kit_instructions(fit_salary_floor, candidate_location, kit_output_dir)
     parts = [
         "# Application Kit",
@@ -321,6 +323,8 @@ def _build_kit(job_title, company, location, url, description, profile, job_id=N
         "\"Build kit in Claude\" button (MCP mode) for automatic connector access.",
         "",
         kit_prompt,
+        "",
+        preferences or None,
         "",
         "## CANDIDATE PROFILE",
         profile.strip(),
@@ -378,7 +382,8 @@ def job_kit(job_id):
     md = _build_kit(job.title, job.company, job.location, job.url, description,
                     _load_profile(), job_id=job.id,
                     fit_salary_floor=kit_cfg.fit_salary_floor,
-                    candidate_location=search_cfg.location or "")
+                    candidate_location=search_cfg.location or "",
+                    preferences=preference_text(search_cfg))
     return _kit_response(md, job.company, job.title)
 
 
@@ -406,6 +411,7 @@ def kit_hub():
             job_id=kit_job_id,
             fit_salary_floor=kit_cfg.fit_salary_floor,
             candidate_location=search_cfg.location or "",
+            preferences=preference_text(search_cfg),
         )
         return _kit_response(md, form.company.data, form.job_title.data)
 

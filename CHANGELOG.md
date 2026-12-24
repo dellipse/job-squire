@@ -10,6 +10,17 @@ footer) and the `job-squire-cli` package as `<VERSION>+<build-sha>` (PEP 440). S
 
 ## [Unreleased]
 
+### Added
+
+- **Part-time search**: choose full-time, part-time or either under Settings → Search, with optional
+  weekly hours, availability and minimum hourly pay that AI scoring and kits take into account.
+- Jobs have an **employment type**, shown on the job list and detail pages, filterable, editable and
+  included in the CSV export. It comes from the job board or the title, and is "Unknown" otherwise.
+
+### Changed
+
+- Adzuna is no longer described as free or recommended as a starter source; JSearch with Jooble is.
+
 ### Changed
 
 - The application kit's **salary floor is optional** and no longer defaults to $60,000. Upgrading

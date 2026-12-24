@@ -1,0 +1,15 @@
+{# Schedule preference fields, shared by Settings and Getting Started. Expects `sched` (SearchConfig). #}
+<div class="field"><label>Schedule
+  <select name="employment_preference">
+    {% for value, label in [('any', 'Full-time or part-time'), ('full', 'Full-time only'), ('part', 'Part-time only')] %}
+    <option value="{{ value }}" {% if (sched.employment_preference or 'any') == value %}selected{% endif %}>{{ label }}</option>
+    {% endfor %}
+  </select></label>
+  <span class="muted small">Jobs that don't state a schedule are always kept.</span></div>
+<div class="field"><label>Weekly hours wanted (optional)</label>
+  <input type="text" name="weekly_hours" maxlength="60" value="{{ sched.weekly_hours or '' }}" placeholder="e.g. 20-25"></div>
+<div class="field"><label>Availability (optional)</label>
+  <input type="text" name="availability" maxlength="200" value="{{ sched.availability or '' }}" placeholder="e.g. weekday mornings"></div>
+<div class="field"><label>Minimum hourly pay (optional)</label>
+  <input type="text" name="min_hourly" value="{{ '%g' % sched.min_hourly if sched.min_hourly else '' }}" placeholder="e.g. 18">
+  <span class="muted small">Used when AI scores jobs; it does not filter searches.</span></div>
