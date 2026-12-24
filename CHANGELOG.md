@@ -10,6 +10,12 @@ footer) and the `job-squire-cli` package as `<VERSION>+<build-sha>` (PEP 440). S
 
 ## [Unreleased]
 
+### Fixed
+
+- **Connecting Claude stalled on Authorize:** the consent page's security policy blocked the
+  redirect back to the client. It now allows the registered redirect address.
+- Connector directions match claude.ai's current Connectors page.
+
 ### Added
 
 - **Part-time search**: choose full-time, part-time or either under Settings → Search, with optional

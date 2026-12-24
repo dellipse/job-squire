@@ -33,6 +33,7 @@ import hmac
 import html
 import json
 import os
+import re
 import secrets
 import time
 from urllib.parse import parse_qs, urlsplit
@@ -1077,7 +1078,22 @@ _SECURITY_HEADERS = [
 ]
 
 
-async def _respond(send, status: int, body, content_type: str = "application/json"):
+def _consent_headers(redirect_uri: str) -> list:
+    """Security headers for the consent page, whose form ends in a redirect to the client.
+
+    Browsers apply form-action to that redirect too, so 'self' alone silently
+    blocks it and the page just sits there. Allows only the origin of the
+    already-validated, registered redirect_uri.
+    """
+    parts = urlsplit(redirect_uri)
+    if not re.fullmatch(r"[A-Za-z0-9.\-]+(:\d+)?|\[[0-9A-Fa-f:]+\](:\d+)?", parts.netloc):
+        return _SECURITY_HEADERS
+    source = f"form-action 'self' {parts.scheme}://{parts.netloc}".encode()
+    return [(name, value.replace(b"form-action 'self'", source)) for name, value in _SECURITY_HEADERS]
+
+
+async def _respond(send, status: int, body, content_type: str = "application/json",
+                   security_headers: list | None = None):
     if isinstance(body, (dict, list)):
         body = json.dumps(body).encode()
     elif isinstance(body, str):
@@ -1088,7 +1104,7 @@ async def _respond(send, status: int, body, content_type: str = "application/jso
             (b"content-type", content_type.encode()),
             (b"content-length", str(len(body)).encode()),
             (b"cache-control", b"no-store"),
-            *_SECURITY_HEADERS,
+            *(security_headers or _SECURITY_HEADERS),
         ],
     })
     await send({"type": "http.response.body", "body": body})
@@ -1201,7 +1217,8 @@ async def _handle_authorize_get(scope, receive, send):
         code_challenge_method=code_challenge_method,
         error_html="",
     )
-    await _respond(send, 200, page, "text/html; charset=utf-8")
+    await _respond(send, 200, page, "text/html; charset=utf-8",
+                   _consent_headers(redirect_uri))
 
 
 def _get_client_ip(scope: dict) -> str:
@@ -1276,7 +1293,8 @@ async def _handle_authorize_post(scope, receive, send):
             code_challenge=code_challenge, code_challenge_method=code_challenge_method,
             error_html='<p class="err">Incorrect username or password.</p>',
         )
-        await _respond(send, 200, page, "text/html; charset=utf-8")
+        await _respond(send, 200, page, "text/html; charset=utf-8",
+                       _consent_headers(redirect_uri))
         return
 
     _login_failures.pop(ip, None)

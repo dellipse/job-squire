@@ -37,16 +37,18 @@ Compare this to Automated Features, which run in the background on a schedule wh
 
 Claude connects via OAuth. Authentication is handled automatically.
 
-1. In Job Squire, open **Settings → AI → MCP Connector** and note the connector URL shown there. Also note the **Connector name** field — you will need it to match exactly in Claude.
-2. Open [claude.ai](https://claude.ai) and go to your profile → **Settings** → **Connectors**.
-3. Click **Add custom connector**.
-4. Paste the connector URL from Step 1.
-5. Give it the exact name shown in the Connector name field in Job Squire (default: `job-squire`).
-6. Click **Connect**, sign in with your Job Squire credentials, then **Authorize**.
+First, in Job Squire, open **Settings → AI → MCP Connector** and note the connector URL and **Connector name**. Then:
+
+1. Open Claude's [Connectors page](https://claude.ai/customize/connectors).
+2. Click **+ Add**, then **Add custom connector**.
+3. Paste the connector URL shown in Job Squire as the **Server URL** and click **Continue**.
+4. Set the name to match Job Squire's **Connector name** (default `job-squire`), keep the sign-in method on **OAuth** (leave the OAuth client at its default), and click **Add**, then **Connect** if shown.
+5. On the Job Squire page that opens, sign in with your Job Squire account (not your Claude password), tick the consent box and click **Authorize**.
+6. In a chat, turn it on from the **+** button → **Connectors**. For unattended routines, open the connector and set **Tool permissions** to **Always allow**.
 
 The connector name in Claude and the Connector name field in Settings must match exactly. The routine prompts use this name to locate your connector. If you rename it in either place, update the other.
 
-**Token expiry:** Access tokens last 30 days. To renew, remove the connector from Claude's Settings → Connectors and re-add it. The OAuth flow takes about a minute.
+**Token expiry:** Access tokens last 30 days. To renew, remove the connector on Claude's Connectors page and add it again. The OAuth flow takes about a minute.
 
 ---
 
@@ -129,7 +131,9 @@ When the MCP connector is active, each job detail page shows action buttons that
 
 ## Troubleshooting
 
-**Connector name mismatch** — if routines say they can't find your Job Squire, check that the connector name in Claude's Settings → Connectors matches the Connector name field in Job Squire Settings exactly, including capitalization and hyphens.
+**Connector name mismatch** — if routines say they can't find your Job Squire, check that the connector name on Claude's Connectors page matches the Connector name field in Job Squire Settings exactly, including capitalization and hyphens.
+
+**Authorize does nothing** — update Job Squire: older versions blocked the redirect back to Claude.
 
 **OAuth loop / can't authorize** — confirm the container is running and healthy (`docker ps`) and that `PUBLIC_MCP_URL` is set and reachable from your browser.
 

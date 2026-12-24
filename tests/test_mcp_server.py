@@ -977,3 +977,13 @@ def test_get_kit_instructions_returns_the_real_kit_prompt(mcp):
     result = mcp.get_kit_instructions()
     assert "FIT ASSESSMENT" in result
     assert "%%" not in result  # placeholders are filled, not sent to the model
+
+
+def test_consent_page_lets_the_form_redirect_to_the_client(mcp):
+    """form-action applies to the redirect after the POST, so 'self' alone blocks it."""
+    csp = dict(mcp._consent_headers("https://claude.ai/api/mcp/auth_callback"))
+    assert b"form-action 'self' https://claude.ai;" in csp[b"content-security-policy"]
+
+
+def test_consent_headers_ignore_a_host_that_could_alter_the_policy(mcp):
+    assert mcp._consent_headers("https://evil.test;script-src/x") == mcp._SECURITY_HEADERS
