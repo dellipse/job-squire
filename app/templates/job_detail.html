@@ -63,7 +63,7 @@
       <dt>Date applied</dt><dd>{{ job.date_applied or '—' }}</dd>
       <dt>Follow-up</dt><dd>{% if job.follow_up_date %}<span class="{% if job.follow_up_due %}due-now{% endif %}">{{ job.follow_up_date }}</span>{% else %}—{% endif %}</dd>
       <dt>Contact</dt><dd>{{ job.contact_name or '—' }}{% if job.contact_email %} · {{ job.contact_email }}{% endif %}</dd>
-      <dt>Posting</dt><dd>{% if job.url %}<a href="{{ job.url }}" target="_blank" rel="noopener noreferrer">View posting ↗</a>{% else %}—{% endif %}</dd>
+      <dt>Posting</dt><dd>{% set search = search_url(job) %}{% if search %}<a href="{{ search }}" target="_blank" rel="noopener noreferrer">Search for this job ↗</a>{% if job.url %} · <a class="muted" href="{{ job.url }}" target="_blank" rel="noopener noreferrer">Jooble link</a>{% endif %}{% elif job.url %}<a href="{{ job.url }}" target="_blank" rel="noopener noreferrer">View posting ↗</a>{% else %}—{% endif %}</dd>
     </dl>
     {% with sources = [job.source] %}{% include "_source_credit.html" %}{% endwith %}
     {% if job.notes %}
