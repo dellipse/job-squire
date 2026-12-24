@@ -15,6 +15,11 @@ footer) and the `job-squire-cli` package as `<VERSION>+<build-sha>` (PEP 440). S
 - **Connecting Claude stalled on Authorize:** the consent page's security policy blocked the
   redirect back to the client. It now allows the registered redirect address.
 - Connector directions match claude.ai's current Connectors page.
+- **Test connection failed on reasoning models** (for example Nemotron): the 16-token reply
+  limit left no room for an answer. The test limit is now 1024, and an empty reply is reported clearly.
+- **Reasoning models returned no job scores:** they spent the whole reply limit thinking.
+  OpenRouter calls now allow 16,000 tokens and wait up to 150 seconds, other providers retry once
+  with a larger limit when a reply is cut off, and unscored jobs are counted as failures.
 
 ### Added
 
