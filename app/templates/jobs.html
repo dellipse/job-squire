@@ -40,7 +40,7 @@
 <div class="table-toolbar">
   <div class="table-info">
     <span class="muted">{{ total }} job{{ 's' if total != 1 }}</span>
-    {% if sort_str and sort_str != 'created_at:desc' %}
+    {% if sort_str and sort_str != default_sort %}
     <a class="clear-sort" href="{{ url_for('jobs.jobs_list', q=q, status=current_status, type=job_type, per_page=per_page, sort='') }}">✕ Clear sort</a>
     {% endif %}
   </div>

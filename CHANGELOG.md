@@ -10,6 +10,11 @@ footer) and the `job-squire-cli` package as `<VERSION>+<build-sha>` (PEP 440). S
 
 ## [Unreleased]
 
+### Changed
+
+- The Jobs page now sorts by fit score (highest first), then date added (newest first).
+  Unscored jobs come last.
+
 ### Fixed
 
 - **Connecting Claude stalled on Authorize:** the consent page's security policy blocked the
