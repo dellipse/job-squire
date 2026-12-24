@@ -90,11 +90,12 @@ All tools run inside a Flask app context against the shared SQLite DB. The appli
 
 ### User steps
 
-1. Sign in to [claude.ai](https://claude.ai) → profile icon → **Settings → Connectors**.
-2. Click **Add custom connector**, paste the base URL, give it a name ("JobSquire").
-3. Claude opens an **Authorize** page served by the MCP server. Enter the JobSquire
-   username and password and click **Authorize**.
-4. Claude completes the OAuth handshake and shows the connector as active.
+1. Open Claude's [Connectors page](https://claude.ai/customize/connectors).
+2. Click **+ Add**, then **Add custom connector**.
+3. Paste the connector URL shown in Job Squire as the **Server URL** and click **Continue**.
+4. Set the name to match Job Squire's **Connector name** (default `job-squire`), keep the sign-in method on **OAuth** (leave the OAuth client at its default), and click **Add**, then **Connect** if shown.
+5. On the Job Squire page that opens, sign in with your Job Squire account (not your Claude password), tick the consent box and click **Authorize**.
+6. In a chat, turn it on from the **+** button → **Connectors**. For unattended routines, open the connector and set **Tool permissions** to **Always allow**.
 
 **Auth mechanism:** OAuth 2.0 Authorization Code flow with PKCE (required by the MCP 2025 spec /
 Claude's connector handshake). The Job Squire login page IS the OAuth authorization step. Tokens are

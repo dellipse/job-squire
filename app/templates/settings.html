@@ -921,10 +921,11 @@
 
     <h3 style="margin:.75rem 0 .4rem">Connect Claude Pro</h3>
     <ol class="setup-list">
-      <li>Open <a href="https://claude.ai" target="_blank" rel="noopener noreferrer">claude.ai</a> → profile → <strong>Settings</strong> → <strong>Connectors</strong>.</li>
-      <li>Click <strong>Add custom connector</strong>.</li>
-      <li>Paste the connector URL above and name it <strong>{{ connector }}</strong>.</li>
-      <li>Click <strong>Connect</strong>, sign in, then <strong>Authorize</strong>.</li>
+      <li>Open <a href="https://claude.ai/customize/connectors" target="_blank" rel="noopener noreferrer">Claude's Connectors page</a>.</li>
+      <li>Click <strong>+ Add</strong>, then <strong>Add custom connector</strong>.</li>
+      <li>Paste the connector URL above as the <strong>Server URL</strong> and click <strong>Continue</strong>.</li>
+      <li>Set the name to <strong>{{ connector }}</strong>, keep sign-in set to <strong>OAuth</strong>, click <strong>Add</strong>, then <strong>Connect</strong> if shown. Sign in with your Job Squire account and click <strong>Authorize</strong>.</li>
+      <li>In a chat, turn it on from the <strong>+</strong> button → <strong>Connectors</strong>. For routines, set its <strong>Tool permissions</strong> to <strong>Always allow</strong>.</li>
     </ol>
     {% if mcp_configured %}
     <div style="margin-top:.75rem">

@@ -41,11 +41,12 @@ Claude's connector handshake uses **OAuth 2.0 Authorization Code flow with PKCE*
 
 ### Steps
 
-1. In Claude, go to **Settings → Connectors → Add custom connector**.
-2. Paste the base URL: `https://mcp-squire.yourdomain.com` (no path, no token).
-3. Give the connector a name (e.g. `JobSquire`). Copy this name exactly — you will need it in Settings.
-4. Claude opens an authorization page served by the MCP server. Enter either Job Squire account's credentials (admin or user — not your Claude password); review the requesting client name and redirect host, and check the consent box.
-5. Claude completes the handshake. The connector shows as active.
+1. Open Claude's [Connectors page](https://claude.ai/customize/connectors).
+2. Click **+ Add**, then **Add custom connector**.
+3. Paste the connector URL shown in Job Squire as the **Server URL** and click **Continue**.
+4. Set the name to match Job Squire's **Connector name** (default `job-squire`), keep the sign-in method on **OAuth** (leave the OAuth client at its default), and click **Add**, then **Connect** if shown.
+5. On the Job Squire page that opens, sign in with your Job Squire account (not your Claude password), tick the consent box and click **Authorize**.
+6. In a chat, turn it on from the **+** button → **Connectors**. For unattended routines, open the connector and set **Tool permissions** to **Always allow**.
 
 Back in JobSquire: open **Settings → AI → MCP Connector** and paste the connector name into the **Connector name** field. This name is used to phrase the "Open in Claude" deep-link prompts and the five scheduled routine prompts.
 
