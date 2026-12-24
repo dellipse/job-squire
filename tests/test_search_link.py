@@ -12,13 +12,13 @@ def _job(source):
 
 def test_only_jooble_jobs_get_a_search_link():
     assert search_url(_job("jooble")) == (
-        "https://www.google.com/search?q=%22Acme+West%22+Clerk+Mesa%2C+AZ")
+        "https://jooble.org/SearchResult?ukw=Clerk+Acme+%22West%22&rgns=Mesa%2C+AZ")
     assert search_url(_job("jsearch")) == ""
 
 
 def test_digest_uses_the_search_link_for_jooble():
     _, text, html = build_digest([_job("jooble")])
-    assert "google.com/search" in text and "jooble.org/jdp" not in text
+    assert "jooble.org/SearchResult" in text and "jooble.org/jdp" not in text
     assert "Search for this job" in html
 
 
