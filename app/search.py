@@ -15,6 +15,7 @@ import fcntl
 import json
 import logging
 import os
+import re
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -122,6 +123,25 @@ def _http_url(u):
     return u if u.lower().startswith(("http://", "https://")) else ""
 
 
+def _place(location):
+    """City-level key: boards spell the same place differently after the first comma."""
+    return _norm(re.sub(r"\(.*?\)", "", location or "").split(",")[0])
+
+
+def find_by_company_title(company, title, location=""):
+    """A saved job with this company and title in the same place.
+
+    A blank location on either side counts as the same place.
+    """
+    place = _place(location)
+    matches = (
+        Job.query.filter(db.func.lower(Job.company) == _norm(company))
+        .filter(db.func.lower(Job.title) == _norm(title))
+    )
+    return next(
+        (j for j in matches if not place or _place(j.location) in ("", place)), None)
+
+
 def ingest_jobs(items, created_by="auto-search", default_status="Saved"):
     """Insert normalized job dicts, skipping duplicates. Returns (created_jobs, skipped)."""
     created, skipped = [], 0
@@ -151,11 +171,7 @@ def ingest_jobs(items, created_by="auto-search", default_status="Saved"):
         if ext:
             exists = Job.query.filter_by(source=source, external_id=ext).first()
         if not exists:
-            exists = (
-                Job.query.filter(db.func.lower(Job.company) == _norm(company))
-                .filter(db.func.lower(Job.title) == _norm(title))
-                .first()
-            )
+            exists = find_by_company_title(company, title, it.get("location"))
         if exists:
             skipped += 1
             continue

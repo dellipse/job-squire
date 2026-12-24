@@ -613,3 +613,41 @@ def test_himalayas_skips_old_and_expired(monkeypatch):
                             ("expired", now, now - 10))]
     _patch_request(monkeypatch, FakeResp(json_data={"jobs": jobs}))
     assert [j["external_id"] for j in providers.search_himalayas({}, "t", CFG)] == ["new"]
+
+
+# ---------------------------------------------------------------------------
+# Part-time jobs must not be hidden or downgraded
+# ---------------------------------------------------------------------------
+
+def test_ingest_keeps_same_title_in_a_different_city(app_context):
+    from app.search import ingest_jobs
+    created, skipped = ingest_jobs([
+        {"title": "Barista", "company": "PlaceCo", "location": "Mesa, AZ", "source": "adzuna"},
+        {"title": "Barista", "company": "PlaceCo", "location": "Tempe, AZ", "source": "adzuna"},
+    ])
+    assert (len(created), skipped) == (2, 0)
+
+
+def test_ingest_merges_same_city_spelled_differently_or_blank(app_context):
+    from app.search import ingest_jobs
+    base = {"title": "Cashier", "company": "SpellCo", "source": "adzuna"}
+    created, skipped = ingest_jobs([
+        {**base, "location": "Mesa, AZ", "external_id": "a"},
+        {**base, "location": "Mesa, Maricopa County", "external_id": "b"},
+        {**base, "location": "", "external_id": "c"},
+    ])
+    assert (len(created), skipped) == (1, 2)
+
+
+@pytest.mark.parametrize("rem, expected", [
+    ({"MinimumRange": "22.50", "MaximumRange": "25", "RateIntervalCode": "PH"},
+     "$22.50 - $25 (per hour)"),
+    ({"MinimumRange": "50000", "MaximumRange": "60000", "RateIntervalCode": "PA"},
+     "$50,000 - $60,000"),
+    ({"MinimumRange": "20", "RateIntervalCode": "PH", "Description": "Per Hour"},
+     "$20 (per hour)"),
+])
+def test_usajobs_salary_keeps_the_pay_period(rem, expected):
+    from app.providers import _salary_text, _usajobs_period
+    assert _salary_text(rem.get("MinimumRange"), rem.get("MaximumRange"),
+                        period=_usajobs_period(rem)) == expected

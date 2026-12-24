@@ -77,7 +77,7 @@ from .crypto import dump_encrypted_json, load_encrypted_json
 from .db_utils import commit
 from .extensions import db
 from .mcp_auth import verify_static_token
-from .models import AIConfig, AIInsight, CandidateAsset, Contact, Interview, Job, JobNote, Submission
+from .models import AIConfig, AIInsight, CandidateAsset, Contact, Interview, Job, JobNote, KitConfig, SearchConfig, Submission
 
 flask_app = create_app()
 
@@ -444,7 +444,6 @@ def get_search_targets() -> dict:
     matching `employer_keywords` (their search titles when that is empty).
     """
     from . import watchlist
-    from .models import SearchConfig
     with flask_app.app_context():
         cfg = db.session.get(SearchConfig, 1)
         if not cfg:
@@ -480,8 +479,14 @@ def get_kit_instructions() -> str:
     Call this first when the user asks you to build an application kit for a job.
     Follow every step in the returned instructions exactly, in order.
     """
-    from .kits import KIT_PROMPT
-    return KIT_PROMPT
+    from .kits import render_kit_instructions
+    with flask_app.app_context():
+        kit_cfg = db.session.get(KitConfig, 1)
+        search_cfg = db.session.get(SearchConfig, 1)
+        return render_kit_instructions(
+            kit_cfg.fit_salary_floor if kit_cfg else None,
+            (search_cfg.location if search_cfg else "") or "",
+        )
 
 
 @_ptool()

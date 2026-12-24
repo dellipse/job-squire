@@ -206,7 +206,10 @@ def _clean(text, limit=5000):
 def _fmt_money(lo, hi):
     def f(v):
         try:
-            return f"${int(float(v)):,}"
+            n = float(v)
+            if n < 1000 and n != int(n):  # hourly rates keep their cents
+                return f"${n:,.2f}"
+            return f"${int(n):,}"
         except (TypeError, ValueError):
             return None
     a, b = f(lo), f(hi)
@@ -332,6 +335,17 @@ def search_jooble(creds, title, cfg):
     return out
 
 
+_USAJOBS_PERIODS = {
+    "pa": "yearly", "per year": "yearly", "ph": "per hour", "pd": "per day",
+    "pm": "per month", "bw": "biweekly", "wc": "without compensation",
+}
+
+
+def _usajobs_period(rem):
+    raw = (rem.get("Description") or rem.get("RateIntervalCode") or "").strip()
+    return _USAJOBS_PERIODS.get(raw.lower(), raw.lower())
+
+
 def search_usajobs(creds, title, cfg):
     headers = {
         "Host": "data.usajobs.gov",
@@ -359,7 +373,8 @@ def search_usajobs(creds, title, cfg):
             "company": d.get("OrganizationName", ""),
             "location": d.get("PositionLocationDisplay", ""),
             "url": d.get("PositionURI", ""),
-            "salary": _fmt_money(rem.get("MinimumRange"), rem.get("MaximumRange")),
+            "salary": _salary_text(rem.get("MinimumRange"), rem.get("MaximumRange"),
+                                   period=_usajobs_period(rem)),
             "description": _clean(d.get("QualificationSummary") or d.get("UserArea", {})
                                   .get("Details", {}).get("JobSummary")),
             "date_posted": _iso_date(d.get("PublicationStartDate")),

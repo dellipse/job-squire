@@ -411,7 +411,11 @@ class KitConfig(db.Model):
     __tablename__ = "kit_config"
 
     id = db.Column(db.Integer, primary_key=True)
-    fit_salary_floor = db.Column(db.Integer, default=60000)   # flag if posting tops out below this
+    fit_salary_floor = db.Column(db.Integer, nullable=True)   # optional; blank = no floor
+    # Marks rows that postdate (or have been through) the removal of the old
+    # $60,000 default, so that one-time cleanup in _run_migrations() never
+    # erases a floor someone typed in afterwards.
+    floor_default_cleared = db.Column(db.Boolean, default=True)
     updated_at = db.Column(db.DateTime, default=lambda: datetime.now(timezone.utc), onupdate=lambda: datetime.now(timezone.utc))
 
 

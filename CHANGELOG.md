@@ -10,6 +10,19 @@ footer) and the `job-squire-cli` package as `<VERSION>+<build-sha>` (PEP 440). S
 
 ## [Unreleased]
 
+### Changed
+
+- The application kit's **salary floor is optional** and no longer defaults to $60,000. Upgrading
+  clears a stored value of 60000 once; re-enter it under Settings → Application Kit to keep it.
+- Jobs with the same company and title are now duplicates only when they are in the same city (or
+  either location is blank).
+
+### Fixed
+
+- Claude's `get_kit_instructions` tool returned unfilled `%%...%%` placeholders instead of the
+  salary floor and candidate location.
+- USAJOBS pay now shows its period, so hourly rates no longer read as tiny yearly salaries.
+
 ### Added
 
 - **Company watchlist** on Settings → Sources: follow airlines, aviation companies and any
