@@ -319,7 +319,7 @@ def call_openai_compat(base_url: str, api_key: str, model: str,
     r, choice = _post()
     if choice.get("finish_reason") == "length" and max_tokens < _OPENROUTER_MIN_MAX_TOKENS:
         limit = max(_RETRY_MIN_MAX_TOKENS, max_tokens * 4)
-        log.info("%s reply cut off at %d tokens; retrying with %d", model, max_tokens, limit)
+        log.info("AI reply cut off at %d tokens; retrying with %d", max_tokens, limit)
         max_tokens = body["max_tokens"] = limit
         r, choice = _post()
     content = (choice.get("message") or {}).get("content")
