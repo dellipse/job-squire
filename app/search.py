@@ -125,7 +125,7 @@ def _http_url(u):
 
 def _place(location):
     """City-level key: boards spell the same place differently after the first comma."""
-    return _norm(re.sub(r"\(.*?\)", "", location or "").split(",")[0])
+    return _norm(re.sub(r"\([^()]*\)", "", location or "").split(",")[0])
 
 
 def find_by_company_title(company, title, location=""):

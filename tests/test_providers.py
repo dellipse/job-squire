@@ -13,6 +13,7 @@ and DB-level dedup in ``ingest_jobs``, the per-provider cooldown after a 503,
 and the daily run-count bookkeeping. The cooldown/daily-run files are redirected
 to a temp path so nothing touches a shared DATA_DIR.
 """
+import time
 from datetime import datetime, timedelta, timezone
 
 import pytest
@@ -651,3 +652,11 @@ def test_usajobs_salary_keeps_the_pay_period(rem, expected):
     from app.providers import _salary_text, _usajobs_period
     assert _salary_text(rem.get("MinimumRange"), rem.get("MaximumRange"),
                         period=_usajobs_period(rem)) == expected
+
+
+def test_place_key_is_fast_on_hostile_locations():
+    from app.search import _place
+    assert _place("Remote (US)") == "remote"
+    start = time.perf_counter()
+    _place("(" * 100_000)
+    assert time.perf_counter() - start < 1
