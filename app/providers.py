@@ -39,6 +39,7 @@ from datetime import datetime, timedelta, timezone
 import requests
 
 from . import watchlist
+from .employment import conflicts, employment_type
 
 TIMEOUT = 20
 # 503 is intentionally excluded: Adzuna's 503 is a CDN-level outage that lasts
@@ -167,7 +168,8 @@ PROVIDERS = {
     "adzuna": {
         "label": "Adzuna",
         "signup_url": "https://developer.adzuna.com/",
-        "note": "Free API. Broad US aggregator with wide national coverage. Keyword + radius search.",
+        "note": "May be paid: personal use quoted at £8/month (Dec 2026); check your plan. "
+                "Broad aggregator, keyword + radius search.",
         "fields": [
             {"name": "app_id", "label": "App ID", "secret": False, "required": True},
             {"name": "app_key", "label": "App Key", "secret": True, "required": True},
@@ -282,6 +284,13 @@ def _jooble_radius(miles):
     return str(next((r for r in _JOOBLE_RADII_KM if r >= km), _JOOBLE_RADII_KM[-1]))
 
 
+def _with_schedule(title, cfg):
+    """Add "part time" to a text query, for boards with no schedule filter."""
+    if cfg.get("employment_preference") != "part" or re.search(r"part[\s-]?time", title, re.I):
+        return title
+    return f"{title} part time"
+
+
 def search_adzuna(creds, title, cfg):
     country = (cfg.get("country") or "us").lower()
     params = {
@@ -294,7 +303,11 @@ def search_adzuna(creds, title, cfg):
         "max_days_old": cfg["max_age_days"],
         "content-type": "application/json",
     }
-    if cfg.get("min_salary"):
+    preference = cfg.get("employment_preference") or "any"
+    if preference != "any":
+        params[f"{preference}_time"] = 1
+    # salary_min is a yearly figure, which would hide most part-time work.
+    if cfg.get("min_salary") and preference != "part":
         params["salary_min"] = cfg["min_salary"]
     r = _request("GET", f"https://api.adzuna.com/v1/api/jobs/{country}/search/1",
                  params=params)
@@ -308,6 +321,7 @@ def search_adzuna(creds, title, cfg):
             "location": (j.get("location") or {}).get("display_name", ""),
             "url": j.get("redirect_url", ""),
             "salary": _fmt_money(j.get("salary_min"), j.get("salary_max")),
+            "employment_type": j.get("contract_time") or j.get("contract_type"),
             "description": _clean(j.get("description")),
             "date_posted": _iso_date(j.get("created")),
         })
@@ -316,7 +330,7 @@ def search_adzuna(creds, title, cfg):
 
 def search_jooble(creds, title, cfg):
     url = f"https://jooble.org/api/{creds.get('key', '')}"
-    payload = {"keywords": title, "location": cfg["location"],
+    payload = {"keywords": _with_schedule(title, cfg), "location": cfg["location"],
                "radius": _jooble_radius(cfg["radius_miles"])}
     r = _request("POST", url, json=payload)
     out = []
@@ -329,6 +343,7 @@ def search_jooble(creds, title, cfg):
             "location": j.get("location", ""),
             "url": j.get("link", ""),
             "salary": j.get("salary", "") or "",
+            "employment_type": j.get("type"),
             "description": _clean(j.get("snippet")),
             "date_posted": _iso_date(j.get("updated")),
         })
@@ -359,6 +374,9 @@ def search_usajobs(creds, title, cfg):
         "Radius": cfg["radius_miles"],
         "ResultsPerPage": cfg["results_per_query"],
     }
+    schedule = {"full": 1, "part": 2}.get(cfg.get("employment_preference"))
+    if schedule:
+        params["PositionScheduleTypeCode"] = schedule
     r = _request("GET", "https://data.usajobs.gov/api/search",
                  headers=headers, params=params)
     items = r.json().get("SearchResult", {}).get("SearchResultItems", [])
@@ -375,6 +393,7 @@ def search_usajobs(creds, title, cfg):
             "url": d.get("PositionURI", ""),
             "salary": _salary_text(rem.get("MinimumRange"), rem.get("MaximumRange"),
                                    period=_usajobs_period(rem)),
+            "employment_type": [x.get("Name") for x in d.get("PositionSchedule") or []],
             "description": _clean(d.get("QualificationSummary") or d.get("UserArea", {})
                                   .get("Details", {}).get("JobSummary")),
             "date_posted": _iso_date(d.get("PublicationStartDate")),
@@ -472,7 +491,7 @@ def search_googlejobs(creds, title, cfg):
 
     params = {
         "engine": "google_jobs",
-        "q": f"{title}{date_phrase}",
+        "q": f"{_with_schedule(title, cfg)}{date_phrase}",
         "location": location,
         "gl": (cfg.get("country") or "us").lower(),
         "hl": "en",
@@ -497,6 +516,7 @@ def search_googlejobs(creds, title, cfg):
                 "location": job.get("location", location),
                 "url": url,
                 "salary": "",
+                "employment_type": ext.get("schedule_type"),
                 "description": _clean(job.get("description", "")),
                 "date_posted": _parse_relative_date(ext.get("posted_at", "")),
             })
@@ -539,6 +559,7 @@ def search_jobicy(creds, title, cfg):
             "location": "Remote",
             "url": j.get("url", ""),
             "salary": _jobicy_salary(j),
+            "employment_type": j.get("jobType"),
             "description": _clean(j.get("jobExcerpt", "")),
             "date_posted": _iso_date(j.get("pubDate", "")),
         })
@@ -553,6 +574,9 @@ def search_himalayas(creds, title, cfg):
     """
     params = {"q": title, "sort": "recent", "page": 1,
               "country": (cfg.get("country") or "us").upper()}
+    schedule = {"full": "Full Time", "part": "Part Time"}.get(cfg.get("employment_preference"))
+    if schedule:
+        params["employment_type"] = schedule
     headers = {}
     if creds.get("api_key"):
         headers["Authorization"] = f"Bearer {creds['api_key']}"
@@ -576,6 +600,7 @@ def search_himalayas(creds, title, cfg):
             "url": j.get("applicationLink", ""),
             "salary": _salary_text(j.get("minSalary"), j.get("maxSalary"),
                                    j.get("currency"), j.get("salaryPeriod")),
+            "employment_type": j.get("employmentType"),
             "description": _clean(j.get("description") or j.get("excerpt")),
             "date_posted": posted.strftime("%Y-%m-%d") if posted else None,
         })
@@ -595,6 +620,9 @@ def search_jsearch(creds, title, cfg):
     }
     if location:
         params["radius"] = _km(cfg.get("radius_miles") or 40)
+    schedule = {"full": "FULLTIME", "part": "PARTTIME"}.get(cfg.get("employment_preference"))
+    if schedule:
+        params["employment_types"] = schedule
     r = _request("GET", "https://api.openwebninja.com/jsearch/search-v2",
                  params=params, headers={"x-api-key": creds.get("api_key", "")})
     data = r.json().get("data") or []
@@ -613,6 +641,7 @@ def search_jsearch(creds, title, cfg):
             "salary": _salary_text(j.get("job_min_salary"), j.get("job_max_salary"),
                                    None, j.get("job_salary_period"))
                       or (j.get("job_salary_string") or ""),
+            "employment_type": j.get("job_employment_types") or j.get("job_employment_type"),
             "description": _clean(j.get("job_description")),
             "date_posted": _iso_date(j.get("job_posted_at_datetime_utc")),
         })
@@ -642,7 +671,22 @@ def _missing_required(provider, creds):
 
 
 def search_provider(provider, creds, titles, cfg):
-    """Run one provider across all titles. Returns (results, error_or_None)."""
+    """Run one provider across all titles. Returns (results, error_or_None).
+
+    Each result gets an employment_type, and postings that state the schedule
+    the candidate ruled out are dropped.
+    """
+    results, error = _search_provider(provider, creds, titles, cfg)
+    preference = cfg.get("employment_preference") or "any"
+    kept = []
+    for job in results:
+        kind = employment_type(job.get("employment_type"), job.get("title"))
+        if not conflicts(preference, kind):
+            kept.append({**job, "employment_type": kind})
+    return kept, error
+
+
+def _search_provider(provider, creds, titles, cfg):
     try:
         missing = _missing_required(provider, creds)
         if missing:

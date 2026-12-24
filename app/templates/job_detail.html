@@ -57,6 +57,7 @@
     <h2>Details</h2>
     <dl class="kv">
       <dt>Work mode</dt><dd>{{ job.work_mode }}</dd>
+      <dt>Employment type</dt><dd>{{ job.employment_type or 'Unknown' }}</dd>
       <dt>Source</dt><dd>{{ job.source or '—' }}</dd>
       <dt>Salary</dt><dd>{{ job.salary or '—' }}</dd>
       <dt>Date applied</dt><dd>{{ job.date_applied or '—' }}</dd>

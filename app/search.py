@@ -24,6 +24,7 @@ from sqlalchemy.exc import IntegrityError
 
 from .crypto import decrypt
 from .db_utils import commit, with_db_retry
+from .employment import employment_type
 from .extensions import db
 from .models import Job, ProviderCredential, SearchConfig, SearchRun, SmtpConfig, User
 from .notify import build_digest, build_error_report, send_email
@@ -128,18 +129,24 @@ def _place(location):
     return _norm(re.sub(r"\([^()]*\)", "", location or "").split(",")[0])
 
 
-def find_by_company_title(company, title, location=""):
+def find_by_company_title(company, title, location="", kind="Unknown"):
     """A saved job with this company and title in the same place.
 
-    A blank location on either side counts as the same place.
+    A blank location on either side counts as the same place. A stated
+    full-time posting and a stated part-time one are different jobs.
     """
     place = _place(location)
     matches = (
         Job.query.filter(db.func.lower(Job.company) == _norm(company))
         .filter(db.func.lower(Job.title) == _norm(title))
     )
-    return next(
-        (j for j in matches if not place or _place(j.location) in ("", place)), None)
+    for job in matches:
+        if place and _place(job.location) not in ("", place):
+            continue
+        saved = job.employment_type or "Unknown"
+        if "Unknown" in (kind, saved) or kind == saved:
+            return job
+    return None
 
 
 def ingest_jobs(items, created_by="auto-search", default_status="Saved"):
@@ -156,11 +163,13 @@ def ingest_jobs(items, created_by="auto-search", default_status="Saved"):
         source = (it.get("source") or "").strip()
         ext = (str(it.get("external_id")) if it.get("external_id") else "").strip()
 
+        kind = employment_type(it.get("employment_type"), title)
+
         # In-batch dedupe key.
         if ext:
             batch_key = ("ext", source, ext)
         else:
-            batch_key = ("ct", _norm(company), _norm(title), _norm(it.get("location")))
+            batch_key = ("ct", _norm(company), _norm(title), _norm(it.get("location")), kind)
         if batch_key in seen_keys:
             skipped += 1
             continue
@@ -171,7 +180,7 @@ def ingest_jobs(items, created_by="auto-search", default_status="Saved"):
         if ext:
             exists = Job.query.filter_by(source=source, external_id=ext).first()
         if not exists:
-            exists = find_by_company_title(company, title, it.get("location"))
+            exists = find_by_company_title(company, title, it.get("location"), kind)
         if exists:
             skipped += 1
             continue
@@ -190,6 +199,7 @@ def ingest_jobs(items, created_by="auto-search", default_status="Saved"):
             title=title,
             location=(it.get("location") or "").strip(),
             work_mode="Unknown",
+            employment_type=kind,
             source=source,
             external_id=ext or None,  # NULL, not "" -- see uq_jobs_source_external_id (models.py)
             url=_http_url(it.get("url")),
@@ -300,6 +310,7 @@ def _run_search_locked(trigger="manual"):
         "country": cfg_row.country or "US",
         "radius_miles": cfg_row.radius_miles or 40,
         "min_salary": cfg_row.min_salary,
+        "employment_preference": cfg_row.employment_preference or "any",
         "max_age_days": cfg_row.max_age_days or 14,
         "results_per_query": cfg_row.results_per_query or 25,
         # NULL (pre-migration rows) must behave like the default: True.

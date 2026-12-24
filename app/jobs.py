@@ -37,6 +37,7 @@ from .db_utils import commit
 from .extensions import db
 from .forms import AttachmentForm, ConfirmForm, InterviewForm, JobForm
 from .main import _as_aware_utc, _csv_safe, _singleton, _stale_cutoffs, admin_required
+from .employment import EMPLOYMENT_TYPES
 from .prompts import connector_search_prompt
 from .models import ACTIVE_STATUSES, STATUSES, AIConfig, Attachment, Interview, Job, JobNote
 from .task_status import _StatusLogHandler, _TaskStatus
@@ -157,6 +158,7 @@ def _apply_job_form(job, form):
     job.title = form.title.data.strip()
     job.location = (form.location.data or "").strip()
     job.work_mode = form.work_mode.data
+    job.employment_type = form.employment_type.data
     job.status = form.status.data
     job.source = (form.source.data or "").strip()
     job.url = (form.url.data or "").strip()
@@ -188,6 +190,9 @@ def jobs_list():
         status = _user_default_status
 
     q = request.args.get("q", "").strip()
+    job_type = request.args.get("type", "").strip()
+    if job_type not in EMPLOYMENT_TYPES:
+        job_type = ""
 
     # --- Per-page (session-persisted; user default as fallback) ---
     if "per_page" in request.args:
@@ -248,6 +253,10 @@ def jobs_list():
         like = f"%{q}%"
         query = query.filter(db.or_(Job.company.ilike(like), Job.title.ilike(like),
                                     Job.location.ilike(like)))
+    if job_type == "Unknown":
+        query = query.filter(db.or_(Job.employment_type.is_(None), Job.employment_type == "Unknown"))
+    elif job_type:
+        query = query.filter(Job.employment_type == job_type)
     query = _apply_sort(query, sort_cols)
 
     # --- Paginate ---
@@ -282,6 +291,8 @@ def jobs_list():
         statuses=STATUSES,
         current_status=status,
         q=q,
+        job_type=job_type,
+        employment_types=EMPLOYMENT_TYPES,
         today=date.today(),
         confirm_form=ConfirmForm(),
         search_prompt=_claude_search_prompt(),
@@ -822,14 +833,14 @@ def export_csv():
     buf = io.StringIO()
     w = csv.writer(buf)
     w.writerow([
-        "Company", "Title", "Location", "Work mode", "Status", "Source", "URL",
+        "Company", "Title", "Location", "Work mode", "Employment type", "Status", "Source", "URL",
         "Salary", "Date applied", "Follow-up date", "Contact name", "Contact email",
         "Interviews", "Notes",
     ])
     for j in jobs:
         w.writerow([
             _csv_safe(j.company), _csv_safe(j.title), _csv_safe(j.location),
-            _csv_safe(j.work_mode), _csv_safe(j.status), _csv_safe(j.source),
+            _csv_safe(j.work_mode), _csv_safe(j.employment_type or "Unknown"), _csv_safe(j.status), _csv_safe(j.source),
             _csv_safe(j.url), _csv_safe(j.salary),
             j.date_applied or "", j.follow_up_date or "",
             _csv_safe(j.contact_name), _csv_safe(j.contact_email),

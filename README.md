@@ -72,7 +72,7 @@ runbook, see [`docs/deployment.md`](docs/deployment.md).
 
 - Nothing you need to install yourself first — the bootstrap script above lands the CLI, and the
   CLI handles the container runtime.
-- Free API keys for one or more job sources (Adzuna + Jooble recommended as a starting pair)
+- Free API keys for one or more job sources (JSearch + Jooble recommended as a starting pair)
 - Optional: a free AI provider API key (Gemini, Groq, OpenRouter, etc.) or an Anthropic API key for API mode; Claude Pro for MCP mode
 - Optional, for network mode only: a domain name (a free DuckDNS subdomain works) — see [`docs/deployment.md`](docs/deployment.md#network-mode-the-reverse-proxy)
 
@@ -161,7 +161,7 @@ python wsgi.py   # http://localhost:8000
 
 ## Turning on the Automated Search
 
-1. Sign in and open **Settings > Sources**. Add API keys for at least one provider (Adzuna + Jooble is the recommended starting pair). Tick "Use this source" and save.
+1. Sign in and open **Settings > Sources**. Add API keys for at least one provider (JSearch + Jooble is the recommended starting pair). Tick "Use this source" and save.
 2. On the **Search** tab, set your target job titles and location. Location must be `City, ST` (e.g. `Austin, TX`).
 3. On the **Email** tab, configure SMTP so the job seeker receives digest emails.
 4. Click **Run search now** to test. New roles appear under the `Saved` status.

@@ -217,7 +217,8 @@ def _workday(p, keywords):
             path = j.get("externalPath", "")
             yield {"id": (j.get("bulletFields") or [path])[0], "title": j.get("title", ""),
                    "location": j.get("locationsText", ""),
-                   "url": f"{host}/{p['site']}{path}", "detail": f"{api}{path}"}
+                   "url": f"{host}/{p['site']}{path}", "detail": f"{api}{path}",
+                   "employment_type": j.get("timeType")}
 
 
 def _successfactors(p, keywords):
@@ -249,7 +250,8 @@ def _lever(p, keywords):
     for j in r.json():
         yield {"id": j.get("id"), "title": j.get("text", ""),
                "location": (j.get("categories") or {}).get("location", ""),
-               "url": j.get("hostedUrl", ""), "description": j.get("descriptionPlain", "")}
+               "url": j.get("hostedUrl", ""), "description": j.get("descriptionPlain", ""),
+               "employment_type": (j.get("categories") or {}).get("commitment")}
 
 
 def _ashby(p, keywords):
@@ -257,6 +259,7 @@ def _ashby(p, keywords):
     for j in r.json()["jobs"]:
         yield {"id": j.get("id"), "title": j.get("title", ""), "location": j.get("location", ""),
                "url": j.get("jobUrl", ""), "description": j.get("descriptionPlain", ""),
+               "employment_type": j.get("employmentType"),
                "date": j.get("publishedAt")}
 
 
@@ -288,17 +291,19 @@ def search_company(company, keywords, locations, seen=_already_saved):
             continue
         keys.add(key)
         description = job.get("description") or ""
+        schedule = job.get("employment_type")
         if job.get("detail"):
             try:
                 info = _fetch("GET", job["detail"]).json().get("jobPostingInfo", {})
                 description = info.get("jobDescription", "")
                 where = info.get("location") or where
+                schedule = info.get("timeType") or schedule
             except (requests.RequestException, ValueError) as e:
                 log.info("watchlist: no description for %s (%s)", external_id,
                          e.__class__.__name__)
         out.append({"external_id": external_id, "source": "watchlist", "title": title,
                     "company": company["name"], "location": where, "url": job.get("url", ""),
-                    "salary": "", "description": description,
+                    "salary": "", "description": description, "employment_type": schedule,
                     "date_posted": (job.get("date") or "")[:10] or None})
         if len(out) >= MAX_NEW_PER_COMPANY:
             break

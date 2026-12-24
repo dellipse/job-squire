@@ -54,7 +54,8 @@
             aren't supported; use Radius to widen the area.</span>
         </div>
         <div class="field"><label>Radius (miles)</label><input type="text" name="radius_miles" value="{{ cfg.radius_miles }}"></div>
-        <div class="field"><label>Minimum yearly salary (blank = no filter; leave blank for part-time)</label><input type="text" name="min_salary" value="{{ cfg.min_salary or '' }}"></div>
+        {% with sched=cfg %}{% include "_schedule_fields.html" %}{% endwith %}
+        <div class="field"><label>Minimum yearly salary (blank = no filter; not used for part-time only)</label><input type="text" name="min_salary" value="{{ cfg.min_salary or '' }}"></div>
         <div class="field"><label>Max posting age (days)</label><input type="text" name="max_age_days" value="{{ cfg.max_age_days }}"></div>
         <div class="field"><label>Results per query (1-50)</label><input type="text" name="results_per_query" value="{{ cfg.results_per_query }}"></div>
         <div class="field"><label><input type="checkbox" name="enabled" {% if cfg.enabled %}checked{% endif %}> Automated search enabled</label></div>
@@ -83,7 +84,7 @@
   <section class="card">
     <h2>Job sources</h2>
     <p class="muted small">The Muse, Jobicy and Himalayas need no key — just enable them.
-      Google Jobs (SerpApi), JSearch, Adzuna, Jooble, and USAJOBS use free API keys from their respective providers.
+      Google Jobs (SerpApi), JSearch, Jooble, and USAJOBS have free API keys; Adzuna may require a paid plan.
       Google Jobs aggregates Indeed, LinkedIn, and hundreds of other boards in a single call — see its quota note below.
       Secrets are encrypted at rest; leave a secret field blank to keep the saved value.</p>
     {% for p in providers %}

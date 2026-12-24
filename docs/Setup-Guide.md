@@ -129,11 +129,11 @@ Sign in and open **Settings**, then work through each tab.
 
 For each job board you want to use:
 
-1. Click the "get a key" link and sign up (all are free).
+1. Click the "get a key" link and sign up (the recommended ones have free tiers).
 2. Paste the key into the field.
 3. Tick "Use this source" and save.
 
-Adzuna + Jooble is a good starting pair with solid coverage for most US metro markets. The Muse and
+JSearch + Jooble is a good free starting pair for most US metro markets. The Muse and
 Jobicy need no key at all and are worth turning on regardless (The Muse is on by default on a new install).
 
 **Email tab**

@@ -484,6 +484,12 @@ def _run_migrations():
         "UPDATE kit_config SET fit_salary_floor = NULL "
         "WHERE fit_salary_floor = 60000 AND floor_default_cleared IS NULL",
         "UPDATE kit_config SET floor_default_cleared = 1 WHERE floor_default_cleared IS NULL",
+        # Part-time option (app/employment.py). "any" keeps existing searches as they were.
+        "ALTER TABLE jobs ADD COLUMN employment_type VARCHAR(20) DEFAULT 'Unknown'",
+        "ALTER TABLE search_config ADD COLUMN employment_preference VARCHAR(10) DEFAULT 'any'",
+        "ALTER TABLE search_config ADD COLUMN weekly_hours VARCHAR(60) DEFAULT ''",
+        "ALTER TABLE search_config ADD COLUMN availability VARCHAR(200) DEFAULT ''",
+        "ALTER TABLE search_config ADD COLUMN min_hourly FLOAT",
     ]
     for stmt in migrations:
         try:

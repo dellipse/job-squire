@@ -146,6 +146,7 @@ class Job(db.Model):
     title = db.Column(db.String(160), nullable=False)
     location = db.Column(db.String(160), default="")
     work_mode = db.Column(db.String(20), default="Unknown")
+    employment_type = db.Column(db.String(20), default="Unknown")  # see employment.py
     source = db.Column(db.String(80), default="")          # Indeed, LinkedIn, referral, etc.
     url = db.Column(db.String(500), default="")
     salary = db.Column(db.String(80), default="")
@@ -338,6 +339,11 @@ class SearchConfig(db.Model):
     watchlist = db.Column(db.Text, default="")
     radius_miles = db.Column(db.Integer, default=40)
     min_salary = db.Column(db.Integer, nullable=True)
+    # Schedule preference: "any", "full" or "part". See app/employment.py.
+    employment_preference = db.Column(db.String(10), default="any")
+    weekly_hours = db.Column(db.String(60), default="")
+    availability = db.Column(db.String(200), default="")
+    min_hourly = db.Column(db.Float, nullable=True)
     max_age_days = db.Column(db.Integer, default=14)
     results_per_query = db.Column(db.Integer, default=25)
     enabled = db.Column(db.Boolean, default=True)

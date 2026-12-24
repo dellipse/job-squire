@@ -10,12 +10,11 @@ Use the credentials your admin provided. If you have not received them, ask your
 
 Open **Settings** (top menu) → **Sources** tab.
 
-Connect at least **Adzuna** and **Jooble**. Each needs a free API key from that provider.
+Connect at least **JSearch** and **Jooble**. Each needs a free API key from that provider.
 
-**Adzuna:**
-1. Go to https://developer.adzuna.com/ and sign up (free).
-2. Create an application — they give you an **App ID** and an **App Key**.
-3. Paste both into the Adzuna fields, tick **Use this source**, and click Save.
+**JSearch:**
+1. Sign up at https://app.openwebninja.com/signup and subscribe to the free JSearch plan.
+2. Paste the key into the JSearch **API Key** field, tick **Use this source**, and click Save.
 
 **Jooble:**
 1. Go to https://jooble.org/api/about and request an API key (they email you one).
