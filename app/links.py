@@ -6,9 +6,9 @@ _BLOCKED_SOURCES = {"jooble"}
 
 
 def search_url(job):
-    """A web search for the posting, or "" when the job's own link is fine."""
+    """A Jooble search that finds the posting, or "" when the job's own link is fine."""
     if (job.source or "").lower() not in _BLOCKED_SOURCES:
         return ""
-    company = (job.company or "").replace('"', "").strip()
-    terms = [f'"{company}"' if company else "", job.title or "", job.location or ""]
-    return "https://www.google.com/search?" + urlencode({"q": " ".join(t for t in terms if t)})
+    words = " ".join(w for w in (job.title, job.company) if w)
+    params = {"ukw": words, "rgns": job.location or ""}
+    return "https://jooble.org/SearchResult?" + urlencode({k: v for k, v in params.items() if v})
