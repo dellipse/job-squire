@@ -612,7 +612,8 @@ def ai_provider_test(pid):
             model=model,
             system="You are a test assistant.",
             user_content="Reply with only the word OK.",
-            max_tokens=16,
+            # Room for reasoning models, which think before they answer.
+            max_tokens=1024,
             provider=p.provider,
         )
         elapsed = round((time.monotonic() - t0) * 1000)

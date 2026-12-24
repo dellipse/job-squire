@@ -67,6 +67,15 @@ _PROVIDER_EXTRA_HEADERS = {
     },
 }
 
+# Reply limits. Reasoning models count their thinking against max_tokens, so the
+# small per-task limits (sized for answer text only) can leave no room to answer.
+# OpenRouter doesn't count the limit against free-tier quotas, so it gets generous
+# headroom up front. Other providers (Groq counts it per minute; local models have
+# small context windows) get a larger limit only if a reply is actually cut off.
+_OPENROUTER_MIN_MAX_TOKENS = 16000
+_OPENROUTER_HTTP_TIMEOUT = 150  # under gunicorn's 180s worker timeout
+_RETRY_MIN_MAX_TOKENS = 8192
+
 # HTTP status codes that mean "transient capacity problem — try the next provider".
 _FALLBACK_STATUS_CODES = {429, 503, 529}
 
@@ -261,6 +270,11 @@ def call_openai_compat(base_url: str, api_key: str, model: str,
     if api_key:
         headers["Authorization"] = f"Bearer {api_key}"
     headers.update(_PROVIDER_EXTRA_HEADERS.get(provider, {}))
+    if timeout is None:
+        timeout = _http_timeout_for(provider)
+    if provider == "openrouter":
+        max_tokens = max(max_tokens, _OPENROUTER_MIN_MAX_TOKENS)
+        timeout = max(timeout, _OPENROUTER_HTTP_TIMEOUT)
     body = {
         "model": model,
         "max_tokens": max_tokens,
@@ -269,38 +283,56 @@ def call_openai_compat(base_url: str, api_key: str, model: str,
             {"role": "user",   "content": user_content},
         ],
     }
-    if timeout is None:
-        timeout = _http_timeout_for(provider)
-    r = requests.post(url, headers=headers, json=body, timeout=timeout)
-    if not r.ok:
-        # Include the provider's response body in the exception so the UI can show
-        # an actionable message (e.g. "model not found" from OpenRouter on a 400).
-        try:
-            detail = r.json()
-        except Exception:  # noqa: BLE001
-            detail = r.text[:500]
-        hint = ""
-        if provider == "openrouter" and r.status_code == 400:
-            hint = (
-                " — OpenRouter model names must include a provider prefix, "
-                "e.g. 'anthropic/claude-sonnet-4-6' or 'openai/gpt-4o-mini'."
+
+    def _post():
+        r = requests.post(url, headers=headers, json=body, timeout=timeout)
+        if not r.ok:
+            # Include the provider's response body in the exception so the UI can show
+            # an actionable message (e.g. "model not found" from OpenRouter on a 400).
+            try:
+                detail = r.json()
+            except Exception:  # noqa: BLE001
+                detail = r.text[:500]
+            hint = ""
+            if provider == "openrouter" and r.status_code == 400:
+                hint = (
+                    " — OpenRouter model names must include a provider prefix, "
+                    "e.g. 'anthropic/claude-sonnet-4-6' or 'openai/gpt-4o-mini'."
+                )
+            raise requests.HTTPError(
+                f"{r.status_code} {r.reason} from {provider or url}: {detail}{hint}",
+                response=r,
             )
+        data = r.json()
+        choices = data.get("choices") or []
+        if not choices:
+            # Some providers (e.g. OpenRouter free tier) return 200 with choices: null
+            # when the model is overloaded.  Surface a clear error instead of a cryptic
+            # TypeError so the UI can show an actionable message.
+            err = data.get("error") or data
+            raise requests.HTTPError(
+                f"Provider returned no choices (model may be overloaded or unavailable): {err}",
+                response=r,
+            )
+        return r, choices[0]
+
+    r, choice = _post()
+    if choice.get("finish_reason") == "length" and max_tokens < _OPENROUTER_MIN_MAX_TOKENS:
+        limit = max(_RETRY_MIN_MAX_TOKENS, max_tokens * 4)
+        log.info("AI reply cut off at %d tokens; retrying with %d", max_tokens, limit)
+        max_tokens = body["max_tokens"] = limit
+        r, choice = _post()
+    content = (choice.get("message") or {}).get("content")
+    if not content:
+        # Reasoning models can spend the whole max_tokens budget thinking and
+        # return 200 with content: null.
         raise requests.HTTPError(
-            f"{r.status_code} {r.reason} from {provider or url}: {detail}{hint}",
+            f"{model} returned an empty reply (finish_reason="
+            f"{choice.get('finish_reason')}). It may have used all "
+            f"{max_tokens} tokens before answering; try again or pick another model.",
             response=r,
         )
-    data = r.json()
-    choices = data.get("choices") or []
-    if not choices:
-        # Some providers (e.g. OpenRouter free tier) return 200 with choices: null
-        # when the model is overloaded.  Surface a clear error instead of a cryptic
-        # TypeError so the UI can show an actionable message.
-        err = data.get("error") or data
-        raise requests.HTTPError(
-            f"Provider returned no choices (model may be overloaded or unavailable): {err}",
-            response=r,
-        )
-    return choices[0]["message"]["content"]
+    return content
 
 
 def call_with_fallback(system: str, user_content: str,
@@ -925,6 +957,13 @@ def run_auto_triage(api_key: str = "", model: str = "") -> dict:
             failed += len(batch)
             continue
         failed += len(unresolved)
+        returned = {str(item.get("id")) for item in results if isinstance(item, dict)}
+        skipped_ids = {id(j) for j in unresolved}
+        missing = [j for j in batch if id(j) not in skipped_ids and str(j.id) not in returned]
+        if missing:
+            failed += len(missing)
+            log.warning("auto-triage batch %d/%d: %d job(s) not returned by the AI",
+                        batch_num, total_batches, len(missing))
         log.info("auto-triage: batch %d/%d — response received, applying scores...",
                   batch_num, total_batches)
 
